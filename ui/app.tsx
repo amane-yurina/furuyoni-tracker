@@ -1,0 +1,114 @@
+import React,{useState,useEffect,useRef} from 'react';
+import {createRoot} from 'react-dom/client';
+import {toJpeg} from 'html-to-image';
+import translations from '../data/strings.json';
+import goddesses from '../data/goddesses.json';
+import titles from '../data/card-names.json';
+import printed from '../data/card-types.json';
+import type {Game} from '../core/replay.ts';
+import {journal as api} from './journal.ts';
+const credit='ふるよに再演コモンズ/BakaFire,TOKIAME';
+const metrics=['lifeStat','auraStat','usesStat','coversStat'];
+const metricColumns=[3,2,4,5];
+const palette=['transparent','#b9100f','#099f32','#635bd8'];
+const onWindows=navigator.userAgent.includes('Windows');
+function TitleBar({options,label}:{options?:()=>void,label:(key:string)=>string}){
+  const win=window.__TAURI__.window.getCurrentWindow();
+  return <header className="titlebar">
+    <div className="title-drag" data-tauri-drag-region/>
+    {options&&<button onClick={options}>⚙ {label('options')}</button>}
+    {onWindows&&<div className="window-controls">
+      <button aria-label={label('minimizeWindow')} title={label('minimizeWindow')} onClick={()=>win.minimize()}>─</button>
+      <button aria-label={label('toggleWindow')} title={label('toggleWindow')} onClick={()=>win.toggleMaximize()}>□</button>
+      <button className="window-close" aria-label={label('close')} title={label('close')} onClick={()=>win.close()}>×</button>
+    </div>}
+  </header>;
+}
+function App(){
+  const [state,update]=useState<any>(null),[filters,filter]=useState<number[]>([]),[key,select]=useState(''),[hash,open]=useState('');
+  const [metric,tab]=useState(0),[options,settings]=useState(false),[error,fail]=useState(''),[preview,hover]=useState<any>(null);
+  const [share,exportGame]=useState<{game:Game,side?:number}|null>(null),sheet=useRef<HTMLDivElement>(null);
+  const run=(job:Promise<any>)=>job.catch(e=>fail(String(e.message??e)));
+  useEffect(()=>{const reload=()=>run(api.state().then(update));const stop=api.changed(reload);reload();return stop;},[]);
+  if(!state)return <><TitleBar label={k=>translations.en[k]}/><p>{error||'…'}</p></>;
+  const pref=state.settings,system=state.locale.split('-')[0],lang=pref.Language==='system'?system:pref.Language;
+  const code=['ko','ja'].includes(lang)?lang:'en',index=['ko','ja','en'].indexOf(code);
+  const t=(k:string,...args:any[])=>(translations[code][k]??k).replace(/\{(\d+)\}/g,(_,i)=>String(args[+i]));
+  const available=new Set<string>(state.keys),art=(k:string)=>available.has(k)?api.art(k):undefined;
+  const groups=new Map<string,Game[]>();
+  for(const game of state.games as Game[]){
+    if(!filters.every(f=>game.MyCandidates.split(',').some(x=>+x%100===f)))continue;
+    if(!groups.has(game.MyCandidates))groups.set(game.MyCandidates,[]);
+    groups.get(game.MyCandidates)!.push(game);
+  }
+  const activeKey=groups.has(key)?key:groups.keys().next().value, games=groups.get(activeKey)??[],game=games.find(g=>g.Hash===hash)??games[0];
+  function name(id:number){return (goddesses[code][id%100]??String(id))+(id>=100?' A'+Math.floor(id/100):'');}
+  function face(id:number){
+    const base=String(id%100).padStart(2,'0'),url=(id>=100 && art('portrait_'+base+'_a'+Math.floor(id/100)))||art('portrait_'+base+(id%100===26?'_o1':''));
+    return url?<img className="face" src={url} alt=""/>:<span className="face">{name(id).slice(0,1)}</span>;
+  }
+  function names(list:string,active=list){return <span className="names">{list.split(',').map(n=><span key={n} className={active.split(',').includes(n)?'':'dim'}>{face(+n)} {name(+n)}</span>)}</span>;}
+  function dot(pair:number[]=[]){const [a,b]=pair;return <i className="dot" style={{border:a?'':'1px solid #778',background:b?'linear-gradient(120deg,'+palette[a]+' 50%,'+(b===1?'#c326c4':'#fdf8b4')+' 50%)':palette[a]}}/>;}
+  function typeOf(g:Game,k:string,side:number){
+    const types=g.Metadata[side].types;
+    return (Object.hasOwn(types,k)?types[k]:printed[k])??[];
+  }
+  function strip(g:Game,k:string,i:number,side:number,value?:number|string,isStat=false){
+    const parts=k.split('_'),id=Number(parts[1])+(parts[3]?.startsWith('a')?(parseInt(parts[3].slice(1))||0)*100:0),url=art(k);
+    const tooltip=[titles[k]?.[index]||k,k,...(state.editions[k]?[t('otherArtwork')+' · '+state.editions[k]]:[])].join('\n');
+    return <div key={k+i} className="strip" title={tooltip}
+      onMouseEnter={e=>{if(url&&!share)hover({url,left:Math.max(4,Math.min(innerWidth*.68,e.currentTarget.getBoundingClientRect().left-innerWidth*.27)),top:Math.max(4,Math.min(innerHeight*.2,e.currentTarget.getBoundingClientRect().top))});}} onMouseLeave={()=>hover(null)}>
+      {face(id)}<div className="caption" style={{backgroundImage:'linear-gradient(90deg,#000d,transparent)'+(url?',url('+url+')':'')}}>
+      {dot(typeOf(g,k,side))}<strong>{titles[k]?.[index]||k}</strong>{value!==undefined&&<span className={isStat?'metric':'cost'}>{value}</span>}</div></div>;
+  }
+  function deck(g:Game,side:number,exporting=false,both=false){
+    const active=side?g.Opponent:g.Mine,trio=side?g.OpponentCandidates:g.MyCandidates;
+    const heading=both?[...active.split(','),...trio.split(',').filter(n=>!active.split(',').includes(n))].join(','):active;
+    return <div key={side}>{both&&<b>{t(side?'other':'mine')}</b>}<div className="deckhead">{names(heading,active)}{!exporting&&<button className="link" onClick={()=>exportGame({game:g,side})}>📤 {t('export')}</button>}</div>
+      {g.Status[side]!=='complete'&&<small>{t(g.Status[side])}</small>}
+      {[side?g.OtherNormal:g.Normal,side?g.OtherSpecial:g.Special,...(side&&g.Unclassified.length?[g.Unclassified]:[])].map((cards,kind)=>{
+        const counts=new Map<string,number>();for(const k of cards){const p=JSON.stringify(typeOf(g,k,side));counts.set(p,(counts.get(p)||0)+1);}
+        return <section key={kind}><div className="section">{t(['normal','special','unknown'][kind])}<small>{[...counts].map(([p,n])=><span key={p}>{dot(JSON.parse(p))} {n} </span>)}</small></div>
+          {cards.map((k,i)=>strip(g,k,i,side,kind===1?(g.Metadata[side].costs[k]??'?'):undefined))}</section>;})}</div>;
+  }
+  async function sendImage(copy:boolean){
+    const node=sheet.current!;
+    await Promise.all([...node.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})));
+    const image=await toJpeg(node,{quality:.92,pixelRatio:2,backgroundColor:'white'});
+    await api.export(image,copy);exportGame(null);
+  }
+  function days(ts:number){const date=new Date(ts*1000),now=new Date(),day=(d:Date)=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());return Math.max(0,(day(now)-day(date))/86400000);}
+  const outcome=(g:Game)=>t(({Win:'win',Loss:'loss',Draw:'draw',Interrupted:'interrupt'})[g.Result]);
+  const save=(v:object)=>run(api.settings(v));
+  return <div className="app-window">
+    <TitleBar options={()=>settings(true)} label={t}/>
+    <nav><button onClick={()=>run(api.files())}>↧ {t('import')}</button><button onClick={()=>run(api.folder())}>▱ {t('folder')}</button><button onClick={()=>run(api.refresh())}>↻ {t('refresh')}</button><small className="nav-status">{state.replayLoading&&<span className="replay-spinner" role="status" aria-label={t('loadingReplays')}/>}{t(state.artStatus,state.downloadMB)}</small></nav>
+    {error&&<button className="error" onClick={()=>fail('')}>{error} ×</button>}
+    <div className="columns"><article><div className="filters"><button className={!filters.length?'picked':''} onClick={()=>filter([])}>ALL</button>
+    {Array.from({length:26},(_,i)=>i+1).map(id=><button key={id} title={name(id)} aria-label={name(id)} className={filters.includes(id)?'picked':filters.length?'dim':''} onClick={()=>filter(filters.includes(id)?filters.filter(n=>n!==id):[...filters,id].slice(-3))}>{face(id)}</button>)}</div>
+    {[...groups].map(([k,items])=>{const w=items.filter(x=>x.Result==='Win').length,l=items.filter(x=>x.Result==='Loss').length;
+      return <button key={k} className={'row line '+(k===activeKey?'selected':'')} onClick={()=>{select(k);open(items[0].Hash);}}>{names(k)}<b className="right">{w}-{l}</b><i className="ring" style={{background:w+l?'conic-gradient(#86d0d3 '+(w/(w+l)*100)+'%,#ca8887 0)':'#dfe7e7'}}/></button>;})}{!groups.size&&t('noGames')}</article>
+    <div className="middle"><article className="stats"><h3>{t('gameStatistics')}</h3><div className="tabs">{metrics.map((m,i)=><button className={metric===i?'selected':''} key={m} onClick={()=>tab(i)}>{t(m)}</button>)}</div>
+    {game&&<div className="two">{[0,1].map(side=>{const col=metricColumns[metric],cards=game.Cards.filter(c=>c[0]===side&&Number(c[col])>0).sort((a,b)=>Number(b[col])-Number(a[col]));
+      return <section key={side}><b>{t(side?'opponentCard':'myCard')}</b>{cards.map((c,i)=>strip(game,c[1],i,side,c[col],true))}{!cards.length&&<p>{t('noStatRecord')}</p>}</section>;})}</div>}</article>
+    <article className="history"><h3>{t('myGames')}</h3>{games.map(g=><div tabIndex={0} role="button" key={g.Hash} className={'row '+(g===game?'selected':'')} onKeyDown={e=>{if(e.key==='Enter')open(g.Hash);}} onClick={()=>open(g.Hash)}>
+    <div className="line"><span>vs.</span>{names(g.OpponentCandidates,g.Opponent)}<small className="right">{t(days(g.Time)===1?'oneDayAgo':'daysAgo',days(g.Time))}</small></div>
+    <span className="sub">{g.WentFirst===null?'?':t(g.WentFirst?'wentFirst':'wentSecond')} · {t('cycleTurn',g.Cycle??'?',g.FinalTurn??'?')} · {outcome(g)}</span> <button className="link" onClick={e=>{e.stopPropagation();exportGame({game:g});}}>{t('export')}</button></div>)}</article></div>
+    <article>{game?[0,1].map(s=>deck(game,s)):t('noGames')}</article></div>
+    {preview&&!share&&<img className="hovercard" src={preview.url} style={{left:preview.left,top:preview.top}}/>}
+    {pref.ShareReplays==null&&<div className="modal"><div className="dialog"><h3>{t('replaySharingQuestion')}</h3>
+      <p>{t('replaySharingPurpose')}</p><p>{t('replaySharingOptional')}</p><button onClick={()=>run(api.link('privacy'))}>{t('replaySharingPrivacy')}</button>
+      <div className="actions">
+        <button onClick={()=>save({ShareReplays:false})}>{t('replaySharingSkip')}</button>
+        <button onClick={()=>save({ShareReplays:true})}>{t('replaySharingAccept')}</button>
+      </div></div></div>}
+    {options&&<div className="modal"><div className="dialog"><h3>{t('options')}</h3><label>{t('language')}<select value={pref.Language} onChange={e=>save({Language:e.target.value})}>{['system','ko','ja','en'].map((v,i)=><option key={v} value={v}>{[t('systemLanguage'),'한국어','日本語','English'][i]}</option>)}</select></label>
+      <label>{t('zoom')}<select value={pref.Zoom} onChange={e=>save({Zoom:+e.target.value})}>{[75,90,100,110,125,150,175,200].map(n=><option key={n} value={n}>{n}%</option>)}</select></label>
+      <p>{t('images')} <button onClick={()=>run(api.images())}>{t('choose')}</button><button onClick={()=>save({Images:''})}>{t('useAutoImages')}</button></p>
+      <button onClick={()=>run(api.link('privacy'))}>{t('replaySharingPrivacy')}</button><label><input type="checkbox" checked={pref.ShareReplays===true} onChange={e=>save({ShareReplays:e.target.checked})}/>{t('replaySharingEnable')}</label><button onClick={()=>run(api.link('commons'))}>{credit}</button><p><button onClick={()=>settings(false)}>{t('close')}</button></p></div></div>}
+    {share&&<><div className="modal"><div className="dialog actions"><button onClick={()=>run(sendImage(true))}>{t('copyImage')}</button><button onClick={()=>run(sendImage(false))}>{t('saveJpeg')}</button><button onClick={()=>exportGame(null)}>{t('close')}</button></div></div>
+    <div className="export"><div ref={sheet} className="sheet" style={{width:share.side===undefined?832:420}}><div className={share.side===undefined?'two':''}>{(share.side===undefined?[0,1]:[share.side]).map(s=>deck(share.game,s,true,share.side===undefined))}</div>
+    <footer>{share.side===undefined&&['Win','Loss'].includes(share.game.Result)&&<b>{t(share.game.Result==='Win'?'exportVictory':'exportDefeat')}</b>}<small>{credit}</small></footer></div></div></>}
+  </div>;
+}
+createRoot(document.getElementById('root')!).render(<App/>);

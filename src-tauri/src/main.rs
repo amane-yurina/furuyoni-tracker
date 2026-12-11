@@ -1,0 +1,302 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod artwork;
+use base64::{engine::general_purpose::STANDARD, Engine};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::HashMap,
+    fs,
+    io::Write,
+    path::{Path, PathBuf},
+    sync::Mutex,
+    time::UNIX_EPOCH,
+};
+use tauri::{Manager, State, WebviewWindow};
+
+type Result<T> = std::result::Result<T, String>;
+fn err(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+struct Store {
+    root: PathBuf,
+    folder: Mutex<PathBuf>,
+    settings: Mutex<Value>,
+}
+fn atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+    let mut tmp = tempfile::NamedTempFile::new_in(path.parent().unwrap()).map_err(err)?;
+    tmp.write_all(bytes).map_err(err)?;
+    tmp.persist(path).map_err(err)?;
+    Ok(())
+}
+fn store() -> Result<Store> {
+    let home = dirs::home_dir().ok_or("Missing home directory")?;
+    let root = std::env::var_os("FURUYONI_TRACKER_DATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            if cfg!(windows) {
+                dirs::data_local_dir().unwrap().join("FuruyoniTracker")
+            } else {
+                let base = home.join("Library/Application Support");
+                ["furuyoni-replay-journal", "Furuyoni Replay Journal"]
+                    .iter()
+                    .map(|s| base.join(s))
+                    .find(|p| p.exists())
+                    .unwrap_or(base.join("Furuyoni Replay Journal"))
+            }
+        });
+    fs::create_dir_all(root.join("imports")).map_err(err)?;
+    let steam = if cfg!(windows) {
+        PathBuf::from(
+            std::env::var_os("ProgramFiles(x86)")
+                .unwrap_or_else(|| r"C:\Program Files (x86)".into()),
+        )
+        .join("Steam")
+    } else {
+        home.join("Library/Application Support/Steam")
+    };
+    let folder = fs::read_to_string(root.join("folder.txt"))
+        .ok()
+        .map(|s| s.trim().trim_start_matches('\u{feff}').into())
+        .unwrap_or_else(|| steam.join("steamapps/common/Furuyoni Digital/replay"));
+    let mut settings = json!({"Language":"system","Zoom":100,"Images":"","ShareReplays":null});
+    if let Ok(s) = fs::read_to_string(root.join("settings.json")) {
+        if let Ok(Value::Object(obj)) = serde_json::from_str(s.trim_start_matches('\u{feff}')) {
+            settings.as_object_mut().unwrap().extend(obj);
+        }
+    }
+    if !settings["Zoom"]
+        .as_u64()
+        .is_some_and(|z| matches!(z, 75 | 90 | 100 | 110 | 125 | 150 | 175 | 200))
+    {
+        settings["Zoom"] = json!(100);
+    }
+    if settings["ShareReplays"] == true && !root.join("tauri-sharing-consent").exists() {
+        settings["ShareReplays"] = Value::Null;
+    }
+    Ok(Store {
+        root,
+        folder: Mutex::new(folder),
+        settings: Mutex::new(settings),
+    })
+}
+#[tauri::command]
+fn config(s: State<Store>) -> Value {
+    json!({"settings":s.settings.lock().unwrap().clone(),"folder":s.folder.lock().unwrap().clone()})
+}
+#[tauri::command]
+fn configure(s: State<Store>, value: Value) -> Result<()> {
+    let mut current = s.settings.lock().unwrap();
+    let mut next = current.clone();
+    for k in ["Language", "Zoom", "ShareReplays", "Images"] {
+        if let Some(v) = value.get(k) {
+            next[k] = v.clone();
+        }
+    }
+    if value["ShareReplays"].is_boolean() {
+        atomic(&s.root.join("tauri-sharing-consent"), b"1")?;
+    }
+    atomic(
+        &s.root.join("settings.json"),
+        &serde_json::to_vec(&next).map_err(err)?,
+    )?;
+    *current = next;
+    Ok(())
+}
+#[tauri::command]
+async fn choose_folder(s: State<'_, Store>, images: bool) -> Result<Option<PathBuf>> {
+    let picked = rfd::AsyncFileDialog::new()
+        .pick_folder()
+        .await
+        .map(|f| f.path().to_owned());
+    if let Some(p) = &picked {
+        if !images {
+            atomic(&s.root.join("folder.txt"), p.to_string_lossy().as_bytes())?;
+            *s.folder.lock().unwrap() = p.clone();
+        }
+    }
+    Ok(picked)
+}
+fn replay(p: &Path) -> bool {
+    p.extension()
+        .and_then(|s| s.to_str())
+        .is_some_and(|s| s.eq_ignore_ascii_case("reply"))
+}
+#[tauri::command]
+fn inventory(s: State<Store>) -> HashMap<PathBuf, String> {
+    let mut files = HashMap::new();
+    for (folder, depth) in [
+        (s.folder.lock().unwrap().clone(), 1),
+        (s.root.join("imports"), usize::MAX),
+    ] {
+        for e in walkdir::WalkDir::new(folder)
+            .max_depth(depth)
+            .into_iter()
+            .flatten()
+            .filter(|e| e.file_type().is_file() && replay(e.path()))
+        {
+            if let Ok(m) = e.metadata() {
+                files.insert(
+                    e.into_path(),
+                    format!(
+                        "{}:{:?}",
+                        m.len(),
+                        m.modified()
+                            .ok()
+                            .and_then(|v| v.duration_since(UNIX_EPOCH).ok())
+                    ),
+                );
+            }
+        }
+    }
+    files
+}
+#[tauri::command]
+fn read_replay(s: State<Store>, path: PathBuf) -> Result<tauri::ipc::Response> {
+    let p = path.canonicalize().map_err(err)?;
+    let watched = s.folder.lock().unwrap().canonicalize().ok();
+    if !replay(&p)
+        || !(watched.as_deref().is_some_and(|d| p.parent() == Some(d))
+            || p.starts_with(s.root.join("imports").canonicalize().map_err(err)?))
+    {
+        return Err("Unknown replay".into());
+    }
+    Ok(tauri::ipc::Response::new(fs::read(p).map_err(err)?))
+}
+#[tauri::command]
+async fn import_files(s: State<'_, Store>, paths: Option<Vec<PathBuf>>) -> Result<()> {
+    let paths = match paths {
+        Some(p) => p,
+        None => rfd::AsyncFileDialog::new()
+            .add_filter("Replay", &["reply"])
+            .pick_files()
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .map(|f| f.path().to_owned())
+            .collect(),
+    };
+    for p in paths.iter().filter(|p| replay(p)) {
+        let bytes = fs::read(p).map_err(err)?;
+        let hash = format!("{:X}", Sha256::digest(&bytes));
+        atomic(
+            &s.root.join("imports").join(format!("{hash}.reply")),
+            &bytes,
+        )?;
+    }
+    Ok(())
+}
+#[tauri::command]
+async fn export_image(uri: String, copy: bool) -> Result<()> {
+    let bytes = STANDARD
+        .decode(
+            uri.strip_prefix("data:image/jpeg;base64,")
+                .ok_or("Expected JPEG")?,
+        )
+        .map_err(err)?;
+    if copy {
+        let im = image::load_from_memory(&bytes).map_err(err)?.to_rgba8();
+        arboard::Clipboard::new()
+            .map_err(err)?
+            .set_image(arboard::ImageData {
+                width: im.width() as usize,
+                height: im.height() as usize,
+                bytes: im.into_raw().into(),
+            })
+            .map_err(err)?;
+    } else if let Some(f) = rfd::AsyncFileDialog::new()
+        .set_file_name("Furuyoni.jpg")
+        .add_filter("JPEG", &["jpg"])
+        .save_file()
+        .await
+    {
+        atomic(f.path(), &bytes)?;
+    }
+    Ok(())
+}
+#[tauri::command]
+fn link(name: String) -> Result<()> {
+    open::that(match name.as_str() {
+        "commons" => "https://furuyoni.sekiseiro.com/re/add-contents/commons/",
+        "privacy" => "https://github.com/amane-yurina/furuyoni-tracker",
+        _ => return Err("Unknown link".into()),
+    })
+    .map_err(err)
+}
+#[tauri::command]
+async fn zoom(window: WebviewWindow, value: u32) -> Result<()> {
+    if ![75, 90, 100, 110, 125, 150, 175, 200].contains(&value) {
+        return Err("Invalid zoom".into());
+    }
+    let z = value as f64 / 100.;
+    window.set_zoom(z).map_err(err)?;
+    if !window.is_maximized().map_err(err)? && !window.is_fullscreen().map_err(err)? {
+        if let Some(m) = window.current_monitor().map_err(err)? {
+            let area = m.work_area();
+            let scale = m.scale_factor();
+            let size = tauri::PhysicalSize::new(
+                (1350. * z * scale).round().min(area.size.width as f64) as u32,
+                (806. * z * scale).round().min(area.size.height as f64) as u32,
+            );
+            window.set_size(size).map_err(err)?;
+            let pos = window.outer_position().map_err(err)?;
+            let outer = window.outer_size().map_err(err)?;
+            window
+                .set_position(tauri::PhysicalPosition::new(
+                    pos.x.clamp(
+                        area.position.x,
+                        area.position.x + area.size.width.saturating_sub(outer.width) as i32,
+                    ),
+                    pos.y.clamp(
+                        area.position.y,
+                        area.position.y + area.size.height.saturating_sub(outer.height) as i32,
+                    ),
+                ))
+                .map_err(err)?;
+        }
+    }
+    Ok(())
+}
+#[tauri::command]
+fn sharing_key(s: State<Store>, new_key: Option<String>) -> Result<Option<String>> {
+    if s.settings.lock().unwrap()["ShareReplays"] != true {
+        return Err("Sharing disabled".into());
+    }
+    let entry =
+        keyring::Entry::new("org.furuyoni.replayjournal", "replay-signing-key").map_err(err)?;
+    match entry.get_password() {
+        Ok(key) => Ok(Some(key)),
+        Err(keyring::Error::NoEntry) => {
+            if let Some(key) = &new_key {
+                entry.set_password(key).map_err(err)?;
+            }
+            Ok(new_key)
+        }
+        Err(e) => Err(err(e)),
+    }
+}
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.set_focus();
+            }
+        }))
+        .manage(store().expect("Open journal profile"))
+        .invoke_handler(tauri::generate_handler![
+            config,
+            configure,
+            choose_folder,
+            inventory,
+            read_replay,
+            import_files,
+            export_image,
+            link,
+            zoom,
+            sharing_key,
+            artwork::art_files,
+            artwork::install_art
+        ])
+        .run(tauri::generate_context!())
+        .expect("Run Furuyoni Replay Journal");
+}

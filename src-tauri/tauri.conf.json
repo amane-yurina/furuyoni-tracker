@@ -1,0 +1,40 @@
+{
+  "productName": "Furuyoni Replay Journal",
+  "version": "0.1.0",
+  "identifier": "org.furuyoni.replayjournal",
+  "build": {
+    "frontendDist": "../out",
+    "beforeBuildCommand": "npm run build",
+    "beforeDevCommand": "npm run build"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Furuyoni Replay Journal",
+        "width": 1350,
+        "height": 806
+      }
+    ],
+    "security": {
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      },
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost asset: http://asset.localhost https://oetkwidflirrastvqups.supabase.co data:; img-src 'self' asset: http://asset.localhost data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "icon": [
+      "../assets/Sakura.ico",
+      "../assets/Sakura.icns",
+      "../assets/Sakura.png"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      }
+    }
+  }
+}

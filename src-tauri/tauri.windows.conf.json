@@ -1,0 +1,17 @@
+{
+  "bundle": {
+    "targets": [
+      "nsis"
+    ]
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Furuyoni Replay Journal",
+        "width": 1350,
+        "height": 806,
+        "decorations": false
+      }
+    ]
+  }
+}

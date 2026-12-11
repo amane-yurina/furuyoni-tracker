@@ -1,0 +1,19 @@
+{
+  "bundle": {
+    "targets": [
+      "app",
+      "dmg"
+    ]
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Furuyoni Replay Journal",
+        "width": 1350,
+        "height": 806,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true
+      }
+    ]
+  }
+}

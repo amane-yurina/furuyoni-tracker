@@ -1,6 +1,12 @@
 dist/
+node_modules/
+out/
+release/
 /artifacts/
 .build/
 bin/
 obj/
 supabase/
+
+src-tauri/target/
+src-tauri/gen/
