@@ -1227,7 +1227,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "furuyoni-journal"
+name = "furuyoni-tracker"
 version = "0.1.0"
 dependencies = [
  "arboard",

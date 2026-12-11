@@ -1,7 +1,7 @@
 {
-  "productName": "Furuyoni Replay Journal",
+  "productName": "Furuyoni Tracker",
   "version": "0.1.0",
-  "identifier": "org.furuyoni.replayjournal",
+  "identifier": "org.furuyoni.tracker",
   "build": {
     "frontendDist": "../out",
     "beforeBuildCommand": "npm run build",
@@ -11,7 +11,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Furuyoni Replay Journal",
+        "title": "Furuyoni Tracker",
         "width": 1350,
         "height": 806
       }
@@ -25,6 +25,7 @@
     }
   },
   "bundle": {
+    "shortDescription": "Furuyoni Tracker analyzes Furuyoni Digital replays to track match records, decks, and card statistics.",
     "active": true,
     "icon": [
       "../assets/Sakura.ico",

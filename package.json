@@ -1,7 +1,7 @@
 {
-  "name": "furuyoni-replay-journal",
+  "name": "furuyoni-tracker",
   "version": "0.1.0",
-  "description": "Furuyoni Digital replay journal",
+  "description": "Furuyoni Tracker analyzes Furuyoni Digital replays to track match records, decks, and card statistics.",
   "author": "Furuyoni Tracker contributors",
   "type": "module",
   "scripts": {

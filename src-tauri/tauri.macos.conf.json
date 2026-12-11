@@ -8,7 +8,7 @@
   "app": {
     "windows": [
       {
-        "title": "Furuyoni Replay Journal",
+        "title": "Furuyoni Tracker",
         "width": 1350,
         "height": 806,
         "titleBarStyle": "Overlay",

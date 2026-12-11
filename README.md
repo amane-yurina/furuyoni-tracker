@@ -1,14 +1,12 @@
-# Furuyoni Replay Journal
+# Furuyoni Tracker
 
-<img width="1350" height="805" alt="image" src="https://github.com/user-attachments/assets/034a77eb-1f39-4aa0-beb4-c1f2b90cbf9c" />
+Furuyoni Tracker analyzes Furuyoni Digital replays on Windows and macOS. Review your record with each goddess trio, compare both players’ decks, and see which cards dealt the most damage. The tracker includes matches where each player brought three candidate goddesses and fielded two.
 
-
-Furuyoni Replay Journal is a Windows desktop app for reviewing Furuyoni Digital matches and card statistics. It imports matches in which each player brought three candidate goddesses and fielded two.
-Furuyoni Replay Journal is a Tauri 2 desktop app for reviewing Furuyoni Digital matches and card statistics on Windows and macOS. It imports matches in which each player brought three candidate goddesses and fielded two.
+<img width="1350" height="805" alt="Furuyoni Tracker showing match history, card statistics, and decks" src="https://github.com/user-attachments/assets/034a77eb-1f39-4aa0-beb4-c1f2b90cbf9c" />
 
 ## Getting started
 
-1. Download the artifact from a successful **Build Tauri desktop** run in GitHub Actions. On Windows x64, extract the artifact ZIP and run `furuyoni-journal.exe` directly. On Apple Silicon Macs, open the DMG. Windows uses the shared WebView2 runtime. macOS uses the system WebKit runtime.
+1. Download the artifact from a successful **Build Tauri desktop** run in GitHub Actions. On Windows x64, extract the artifact ZIP and run `furuyoni-tracker.exe` directly. On Apple Silicon Macs, open the DMG. Windows uses the shared WebView2 runtime. macOS uses the system WebKit runtime.
 2. The left panel lists the goddess combinations found in your Steam replays. If Steam is installed on another drive, click **Change folder** and select the game's `replay` folder.
 3. Select one of your combinations on the left, then choose a match under **Opponent Goddesses** in the middle panel. The app shows that match's card statistics and both players' decks.
 
@@ -79,7 +77,7 @@ npm start
 
 The frontend build generates `out/` from the UI and analysis worker. Tauri embeds those files when packaging.
 
-Run `npm run package` on the target operating system. The standalone Windows executable is `src-tauri/target/release/furuyoni-journal.exe`. The macOS disk image is in `src-tauri/target/release/bundle/dmg/`. GitHub Actions packages Windows x64 and Apple Silicon builds. The macOS build is unsigned and has not been notarized.
+Run `npm run package` on the target operating system. The standalone Windows executable is `src-tauri/target/release/furuyoni-tracker.exe`. The macOS disk image is in `src-tauri/target/release/bundle/dmg/`. GitHub Actions packages Windows x64 and Apple Silicon builds. The macOS build is unsigned and has not been notarized.
 
 ### Regression checks
 

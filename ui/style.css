@@ -9,7 +9,8 @@ main .columns{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);display:grid;
 @media(prefers-reduced-motion:reduce){.replay-spinner{animation:none}}
 
 .titlebar{height:36px;padding:0;gap:0;background:#86d0d3;user-select:none}
-.title-drag{align-self:stretch;flex:1}
+.title-drag{align-self:stretch;flex:1;display:flex;align-items:center;padding-left:12px;color:#fff}
+.mac-title{padding-left:100px}
 .titlebar>button,.window-controls button{height:100%;border-radius:0}
 .window-controls{height:100%;display:flex}
 .window-controls button{width:44px;font:16px system-ui}

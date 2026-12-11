@@ -36,12 +36,7 @@ fn store() -> Result<Store> {
             if cfg!(windows) {
                 dirs::data_local_dir().unwrap().join("FuruyoniTracker")
             } else {
-                let base = home.join("Library/Application Support");
-                ["furuyoni-replay-journal", "Furuyoni Replay Journal"]
-                    .iter()
-                    .map(|s| base.join(s))
-                    .find(|p| p.exists())
-                    .unwrap_or(base.join("Furuyoni Replay Journal"))
+                home.join("Library/Application Support/Furuyoni Tracker")
             }
         });
     fs::create_dir_all(root.join("imports")).map_err(err)?;
@@ -257,12 +252,15 @@ async fn zoom(window: WebviewWindow, value: u32) -> Result<()> {
     Ok(())
 }
 #[tauri::command]
-fn sharing_key(s: State<Store>, new_key: Option<String>) -> Result<Option<String>> {
+fn sharing_key(
+    app: tauri::AppHandle,
+    s: State<Store>,
+    new_key: Option<String>,
+) -> Result<Option<String>> {
     if s.settings.lock().unwrap()["ShareReplays"] != true {
         return Err("Sharing disabled".into());
     }
-    let entry =
-        keyring::Entry::new("org.furuyoni.replayjournal", "replay-signing-key").map_err(err)?;
+    let entry = keyring::Entry::new(&app.config().identifier, "replay-signing-key").map_err(err)?;
     match entry.get_password() {
         Ok(key) => Ok(Some(key)),
         Err(keyring::Error::NoEntry) => {
@@ -340,5 +338,5 @@ fn main() {
             artwork::install_art
         ])
         .run(tauri::generate_context!())
-        .expect("Run Furuyoni Replay Journal");
+        .expect("Run Furuyoni Tracker");
 }

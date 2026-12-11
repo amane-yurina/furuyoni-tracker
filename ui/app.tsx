@@ -15,7 +15,7 @@ const onWindows=navigator.userAgent.includes('Windows');
 function TitleBar({options,label}:{options?:()=>void,label:(key:string)=>string}){
   const win=window.__TAURI__.window.getCurrentWindow();
   return <header className="titlebar">
-    <div className="title-drag" data-tauri-drag-region/>
+    <strong className={'title-drag'+(onWindows?'':' mac-title')} data-tauri-drag-region>{label('title')}</strong>
     {options&&<button onClick={options}>⚙ {label('options')}</button>}
     {onWindows&&<div className="window-controls">
       <button aria-label={label('minimizeWindow')} title={label('minimizeWindow')} onClick={()=>win.minimize()}>─</button>

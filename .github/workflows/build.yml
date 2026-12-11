@@ -10,11 +10,11 @@ jobs:
         include:
           - os: windows-latest
             arch: windows-x64
-            binary: furuyoni-journal.exe
-            package: furuyoni-journal.exe
+            binary: furuyoni-tracker.exe
+            package: furuyoni-tracker.exe
           - os: macos-latest
             arch: macos-arm64
-            binary: bundle/macos/Furuyoni Replay Journal.app/Contents/MacOS/furuyoni-journal
+            binary: bundle/macos/Furuyoni Tracker.app/Contents/MacOS/furuyoni-tracker
             package: bundle/dmg/*.dmg
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
