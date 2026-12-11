@@ -1,5 +1,8 @@
 # Furuyoni Replay Journal
 
+<img width="1350" height="805" alt="image" src="https://github.com/user-attachments/assets/034a77eb-1f39-4aa0-beb4-c1f2b90cbf9c" />
+
+
 Furuyoni Replay Journal is a Windows desktop app for reviewing Furuyoni Digital matches and card statistics. It imports matches in which each player brought three candidate goddesses and fielded two.
 
 ## Getting started
