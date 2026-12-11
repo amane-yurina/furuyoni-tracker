@@ -8,7 +8,7 @@ Furuyoni Replay Journal is a Tauri 2 desktop app for reviewing Furuyoni Digital 
 
 ## Getting started
 
-1. Download the installer from a successful **Build Tauri desktop** run in GitHub Actions. Use the NSIS installer for Windows x64 or the DMG for Apple Silicon Macs. Windows uses the shared WebView2 runtime. macOS uses the system WebKit runtime.
+1. Download the artifact from a successful **Build Tauri desktop** run in GitHub Actions. On Windows x64, extract the artifact ZIP and run `furuyoni-journal.exe` directly. On Apple Silicon Macs, open the DMG. Windows uses the shared WebView2 runtime. macOS uses the system WebKit runtime.
 2. The left panel lists the goddess combinations found in your Steam replays. If Steam is installed on another drive, click **Change folder** and select the game's `replay` folder.
 3. Select one of your combinations on the left, then choose a match under **Opponent Goddesses** in the middle panel. The app shows that match's card statistics and both players' decks.
 
@@ -79,7 +79,7 @@ npm start
 
 The frontend build generates `out/` from the UI and analysis worker. Tauri embeds those files when packaging.
 
-Run `npm run package` on the target operating system. The Windows installer is in `src-tauri/target/release/bundle/nsis` and the macOS disk image is in the adjacent `dmg` directory. GitHub Actions packages Windows x64 and Apple Silicon builds. The macOS build is unsigned and has not been notarized.
+Run `npm run package` on the target operating system. The standalone Windows executable is `src-tauri/target/release/furuyoni-journal.exe`. The macOS disk image is in `src-tauri/target/release/bundle/dmg/`. GitHub Actions packages Windows x64 and Apple Silicon builds. The macOS build is unsigned and has not been notarized.
 
 ### Regression checks
 

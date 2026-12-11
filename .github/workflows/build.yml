@@ -10,14 +10,12 @@ jobs:
         include:
           - os: windows-latest
             arch: windows-x64
-            bundles: nsis
             binary: furuyoni-journal.exe
-            package: nsis/*.exe
+            package: furuyoni-journal.exe
           - os: macos-latest
             arch: macos-arm64
-            bundles: app,dmg
             binary: bundle/macos/Furuyoni Replay Journal.app/Contents/MacOS/furuyoni-journal
-            package: dmg/*.dmg
+            package: bundle/dmg/*.dmg
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -32,14 +30,14 @@ jobs:
       - run: cargo install tauri-cli --version "^2" --locked
       - run: npm ci
       - run: npm test
-      - run: npm run package -- --bundles ${{ matrix.bundles }}
+      - run: npm run package
       - name: Start release app with an isolated replay library
         run: node test/native-smoke.ts "src-tauri/target/release/${{ matrix.binary }}"
       - name: Record package sizes
         shell: pwsh
         run: |
           $release = 'src-tauri/target/release'
-          Get-ChildItem "$release/bundle/${{ matrix.package }}" | ForEach-Object {
+          Get-ChildItem "$release/${{ matrix.package }}" | ForEach-Object {
             "$($_.Name) $($_.Length) bytes" >> $env:GITHUB_STEP_SUMMARY
           }
           $app = "$release/${{ matrix.binary }}"
@@ -49,5 +47,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: FuruyoniTracker-${{ matrix.arch }}
-          path: src-tauri/target/release/bundle/${{ matrix.package }}
+          path: src-tauri/target/release/${{ matrix.package }}
           if-no-files-found: error
