@@ -38,6 +38,7 @@ jobs:
           if ($files.Count -ne 1 -or !(Test-Path artifacts/windows-x64/FuruyoniTracker.exe -PathType Leaf)) {
             throw "Expected only FuruyoniTracker.exe in the publish directory. Found: $($files.FullName -join ', ')"
           }
+          "Published EXE: {0:N1} MiB ({1} bytes)" -f ($files[0].Length / 1MB), $files[0].Length >> $env:GITHUB_STEP_SUMMARY
 
       - name: Smoke-test the standalone executable
         shell: pwsh

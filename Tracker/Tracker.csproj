@@ -8,6 +8,7 @@
     <AssemblyName>FuruyoniTracker</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets/Sakura.ico</ApplicationIcon>
+    <EnableCompressionInSingleFile Condition="'$(PublishSingleFile)' == 'true'">true</EnableCompressionInSingleFile>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets/Sakura.ico"/>
