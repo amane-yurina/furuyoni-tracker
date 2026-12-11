@@ -1,0 +1,65 @@
+name: Build Windows app
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore projects
+        run: dotnet restore Checks/Tracker.Checks.csproj
+
+      - name: Build tracker and regression checker
+        run: dotnet build Checks/Tracker.Checks.csproj --configuration Release --no-restore
+
+      - name: Publish standalone Windows app
+        run: >
+          dotnet publish Tracker/Tracker.csproj --configuration Release
+          --runtime win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:DebugType=None --output artifacts/windows-x64
+
+      - name: Verify single-file output
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem artifacts/windows-x64 -Recurse -File -Force)
+          if ($files.Count -ne 1 -or !(Test-Path artifacts/windows-x64/FuruyoniTracker.exe -PathType Leaf)) {
+            throw "Expected only FuruyoniTracker.exe in the publish directory. Found: $($files.FullName -join ', ')"
+          }
+
+      - name: Smoke-test the standalone executable
+        shell: pwsh
+        run: |
+          $testDir = Join-Path $env:RUNNER_TEMP 'tracker-smoke'
+          $appDir = New-Item -ItemType Directory -Path "$testDir/app"
+          $dataDir = New-Item -ItemType Directory -Path "$testDir/data"
+          Copy-Item artifacts/windows-x64/FuruyoniTracker.exe $appDir
+          $env:FURUYONI_TRACKER_DATA = $dataDir.FullName
+          @{ Images = $dataDir.FullName; ShareReplays = $false } | ConvertTo-Json | Set-Content "$dataDir/settings.json"
+          $process = Start-Process "$appDir/FuruyoniTracker.exe" -WorkingDirectory $appDir -WindowStyle Hidden -PassThru
+          try {
+            if (!$process.WaitForInputIdle(30000) -or $process.HasExited) {
+              throw 'The standalone tracker did not start its Windows UI.'
+            }
+          } finally {
+            if (!$process.HasExited) { Stop-Process -Id $process.Id }
+          }
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: FuruyoniTracker-windows-x64
+          path: artifacts/windows-x64/FuruyoniTracker.exe
+          if-no-files-found: error
