@@ -13,7 +13,7 @@ jobs:
             bundles: nsis
             binary: furuyoni-journal.exe
             package: nsis/*.exe
-          - os: macos-15
+          - os: macos-latest
             arch: macos-arm64
             bundles: app,dmg
             binary: bundle/macos/Furuyoni Replay Journal.app/Contents/MacOS/furuyoni-journal

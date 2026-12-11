@@ -275,7 +275,49 @@ fn sharing_key(s: State<Store>, new_key: Option<String>) -> Result<Option<String
     }
 }
 fn main() {
+    use tauri::Listener;
+    let smoke = std::env::args().any(|arg| arg == "--native-smoke")
+        && std::env::var_os("FURUYONI_TRACKER_DATA").is_some();
     tauri::Builder::default()
+        .setup(move |app| {
+            if smoke {
+                eprintln!("Native smoke: Tauri setup reached");
+                app.listen("native-smoke-stage", |event| {
+                    eprintln!("Native smoke: {}", event.payload());
+                });
+                let handle = app.handle().clone();
+                app.once("native-smoke-finished", move |event| {
+                    let result = if event.payload() == "null" {
+                        arboard::Clipboard::new()
+                            .and_then(|mut clipboard| clipboard.get_image().map(|_| ()))
+                            .map_err(err)
+                            .and_then(|_| {
+                                fs::write(
+                                    handle.state::<Store>().root.join("smoke-result"),
+                                    b"passed",
+                                )
+                                .map_err(err)
+                            })
+                    } else {
+                        Err(event.payload().to_string())
+                    };
+                    if let Err(message) = &result {
+                        eprintln!("Native smoke test: {message}");
+                    }
+                    handle.exit(if result.is_ok() { 0 } else { 1 });
+                });
+            }
+            Ok(())
+        })
+        .on_page_load(move |webview, payload| {
+            if smoke && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                eprintln!("Native smoke: webview finished loading");
+                if let Err(error) = webview.eval(include_str!("../../test/native-smoke-page.js")) {
+                    eprintln!("Failed to start native smoke test: {error}");
+                    webview.app_handle().exit(1);
+                }
+            }
+        })
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.unminimize();
