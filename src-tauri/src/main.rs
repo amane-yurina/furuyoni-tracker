@@ -229,7 +229,9 @@ fn link(name: String) -> Result<()> {
         "website" => "https://furuscope.com",
         "discord" => "https://discord.gg/sTQfu8MAjR",
         #[cfg(windows)]
-        "download" if updater::portable() => "https://furuscope.com/downloads/latest/furuscope.exe",
+        "download" if updater::portable() => {
+            return open::that(updater::latest_asset("furuscope.exe")).map_err(err)
+        }
         "commons" => "https://furuyoni.sekiseiro.com/re/add-contents/commons/",
         "privacy" => "https://github.com/amane-yurina/furuyoni-tracker",
         _ => return Err("Unknown link".into()),

@@ -81,23 +81,24 @@ Run `npm run package` on the target operating system. The standalone Windows exe
 
 ## Portable Windows releases
 
-Windows x64 checks for updates on launch and from Options. Downloads stay in memory until the user chooses to restart. Closing the app discards a pending download. Keep the executable in a writable folder. A temporary copy beside it verifies the signed release again, replaces the original after exit and waits up to 60 seconds for the journal UI to initialize. On launch failure it restores the previous executable. The profile stays in place. If automatic installation fails, download the [latest executable](https://furuscope.com/downloads/latest/furuscope.exe) manually.
+Windows x64 checks for updates on launch and from Options. Downloads stay in memory until the user chooses to restart. Closing the app discards a pending download. Keep the executable in a writable folder. A temporary copy beside it verifies the signed release again, replaces the original after exit and waits up to 60 seconds for the journal UI to initialize. On launch failure it restores the previous executable. The profile stays in place. If automatic installation fails, download the [latest executable](https://github.com/amane-yurina/furuscope/releases/latest/download/furuscope.exe) manually.
 
 ### One-time configuration
 
 1. Keep the existing Git-ignored Ed25519 key `update-key.pem` in a trusted local checkout and back it up securely. The public key is pinned in `scripts/update-release.mjs`. Local builds sign automatically when the matching key is present.
 2. CI uses only the public key. Remove any previously configured update signing secrets from GitHub. Never publish the unsigned manifest.
-3. Install the Windows SDK with MakeAppx for local builds. Configure the Store identity below. Disable stale caching for the website's `downloads/latest/*` paths.
+3. Install the Windows SDK with MakeAppx for local builds. Configure the Store identity below.
 
 ### Publishing
 
-Match the Cargo, Tauri and npm versions and push a tag such as `v0.2.0`. GitHub Releases publishes only the exe. Extract the trusted tag run's `unsigned-windows` artifact into `artifacts/windows`. From a trusted checkout of the same version run `npm run sign -- artifacts/windows` to sign version.json in place without rebuilding. The default folder is `src-tauri/target/release`. Publish the exe and signed manifest manually in the following order.
+The portable updater fetches [version.json](https://github.com/amane-yurina/furuscope/releases/latest/download/version.json) from the latest public GitHub release. After verifying the signature and comparing versions it downloads `https://github.com/amane-yurina/furuscope/releases/download/v{version}/furuscope.exe`. The signed version pins the executable even if another release becomes latest during the update.
 
-1. Upload the exe to `/downloads/releases/0.2.0/furuscope.exe` using the actual version. Never overwrite a published version. Verify the public file's SHA-256 against version.json.
-2. Update `/downloads/latest/furuscope.exe` with the same file or a redirect to it.
-3. Publish `/downloads/latest/version.json` last. The app derives the versioned URL from the signed version. If publishing stops midway, complete the missing steps from the original artifacts.
+1. Match Cargo, Tauri and npm versions and push a matching stable tag such as `v1.0.5`. The Windows release workflow creates a draft containing `furuscope.exe` and uploads the `unsigned-windows` Actions artifact.
+2. Extract the artifact from that same trusted run into `artifacts/windows`. From a trusted local checkout of the tagged version run `npm run sign -- artifacts/windows`. This signs version.json without rebuilding the executable.
+3. Attach the signed `version.json` to that draft next to the original `furuscope.exe`. Verify the tag, asset names and SHA-256. Publish as the latest stable release. Never replace a published executable in place.
+4. Confirm both public downloads work without login. Older clients that still check furuscope.com need a one-time manual download of the first GitHub-enabled release. Store installations continue updating through Microsoft Store.
 
-To withdraw a release, restore the previous latest exe and signed manifest. Clients already upgraded require a higher version for a fix. Before broad rollout, test two signed builds in a writable folder, including deferral, restart, profile preservation and a failed launch.
+To withdraw a release, mark the previous complete release as latest. Already upgraded clients need a higher version for fixes.
 
 ## Microsoft Store (Windows x64)
 

@@ -37,7 +37,7 @@ jobs:
             src-tauri/target/release/version.json
             src-tauri/target/release/furuscope.exe
             src-tauri/target/release/furuscope.msix
-      - name: Publish GitHub release
+      - name: Draft release pending local manifest signing
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$env:GITHUB_REF_NAME" --verify-tag --generate-notes src-tauri/target/release/furuscope.exe
+        run: gh release create "$env:GITHUB_REF_NAME" --draft --verify-tag --generate-notes src-tauri/target/release/furuscope.exe

@@ -3,7 +3,14 @@ use ring::signature::{UnparsedPublicKey, ED25519};
 use semver::Version;
 use std::{io::Read, process::Command, thread::sleep, time::Duration};
 
-const BASE: &str = "https://furuscope.com/downloads";
+const RELEASES: &str = "https://github.com/amane-yurina/furuscope/releases";
+pub fn latest_asset(name: &str) -> String {
+    format!("{RELEASES}/latest/download/{name}")
+}
+
+fn versioned_exe(version: &str) -> String {
+    format!("{RELEASES}/download/v{version}/furuscope.exe")
+}
 const KEY: Option<&str> = option_env!("FURUSCOPE_UPDATE_PUBLIC_KEY");
 const LIMIT: u64 = 150 * 1024 * 1024;
 
@@ -62,7 +69,12 @@ fn validate(bytes: &[u8], size: u64, hash: &str) -> Result<()> {
 
 fn download() -> Result<Option<Package>> {
     let key = KEY.ok_or("Unsigned build")?;
+    download_release(key, env!("CARGO_PKG_VERSION"))
+}
+
+fn download_release(key: &str, current: &str) -> Result<Option<Package>> {
     let client = reqwest::blocking::Client::builder()
+        .user_agent(concat!("furuscope/", env!("CARGO_PKG_VERSION")))
         .https_only(true)
         .connect_timeout(Duration::from_secs(8))
         .build()
@@ -83,15 +95,12 @@ fn download() -> Result<Option<Package>> {
         }
         Ok(data)
     };
-    let manifest = fetch(format!("{BASE}/latest/version.json"), 16384, 15)?;
-    let Some((version, hash, size)) = verify(&manifest, key, env!("CARGO_PKG_VERSION"))? else {
+    let manifest = fetch(latest_asset("version.json"), 16384, 15)?;
+    let Some((version, hash, size)) = verify(&manifest, key, current)? else {
         return Ok(None);
     };
-    let bytes = fetch(
-        format!("{BASE}/releases/{version}/furuscope.exe"),
-        size,
-        180,
-    )?;
+    // Pin the executable to the verified tag even if a newer release appears.
+    let bytes = fetch(versioned_exe(&version), size, 180)?;
     validate(&bytes, size, &hash)?;
     Ok(Some(Package {
         version,
@@ -332,6 +341,30 @@ pub fn ready() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn github_release_paths() {
+        assert_eq!(
+            latest_asset("version.json"),
+            "https://github.com/amane-yurina/furuscope/releases/latest/download/version.json"
+        );
+        assert_eq!(
+            versioned_exe("1.2.3"),
+            "https://github.com/amane-yurina/furuscope/releases/download/v1.2.3/furuscope.exe"
+        );
+    }
+
+    #[test]
+    #[ignore = "downloads and verifies the current public release without running it"]
+    fn live_github_release() {
+        let package = download_release(KEY.expect("Set FURUSCOPE_UPDATE_PUBLIC_KEY"), "0.0.0")
+            .unwrap()
+            .unwrap();
+        println!(
+            "Verified {} ({} bytes)",
+            package.version,
+            package.bytes.len()
+        );
+    }
     use super::*;
     const PUB: &str = "5GGAbk50vscowaCH8ls8c+UHsb/cXaa1Ab8Zv+YVOMk=";
     fn release() -> Value {
