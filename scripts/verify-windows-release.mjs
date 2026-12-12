@@ -1,0 +1,13 @@
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+
+const release = new URL('../src-tauri/target/release/', import.meta.url);
+const {version} = JSON.parse(readFileSync(new URL('../../tauri.conf.json', release), 'utf8'));
+const manifest = JSON.parse(readFileSync(new URL('version.json', release), 'utf8'));
+const exe = readFileSync(new URL('furuscope.exe', release));
+const hash = createHash('sha256').update(exe).digest('hex');
+if (!manifest.signature || manifest.version !== version ||
+    manifest.size !== exe.length || manifest.sha256 !== hash) {
+  throw new Error('Windows release files are out of sync. Run npm run package first.');
+}
+console.log(version);

@@ -53,10 +53,7 @@ jobs:
           FURUSCOPE_UPDATE_PRIVATE_KEY: ${{ secrets.FURUSCOPE_UPDATE_PRIVATE_KEY }}
       - name: Verify Windows manifest matches executable
         if: runner.os == 'Windows'
-        run: |
-          $manifest = Get-Content src-tauri/target/release/version.json -Raw | ConvertFrom-Json
-          $exe = Get-Item src-tauri/target/release/furuscope.exe
-          if (!$manifest.signature -or $manifest.size -ne $exe.Length -or $manifest.sha256 -ne (Get-FileHash $exe).Hash) { throw 'Invalid Windows manifest' }
+        run: node scripts/verify-windows-release.mjs
       - name: Record package sizes
         shell: pwsh
         run: |

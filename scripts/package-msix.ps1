@@ -12,11 +12,8 @@ if (!$publisher) { $publisher = 'CN=8A82F693-DF8B-4160-8A2D-B28769E75642' }
 $name = [Security.SecurityElement]::Escape($name)
 $publisher = [Security.SecurityElement]::Escape($publisher)
 $display = [Security.SecurityElement]::Escape($display)
-$version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
-$manifest = Get-Content (Join-Path $release 'version.json') -Raw | ConvertFrom-Json
-if ($manifest.version -ne $version -or $manifest.sha256 -ne (Get-FileHash (Join-Path $release 'furuscope.exe')).Hash) {
-    throw 'Release files are out of sync. Run npm run package first.'
-}
+$version = & node scripts/verify-windows-release.mjs
+if ($LASTEXITCODE -ne 0) { throw 'Windows release verification failed.' }
 $sdk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" |
     Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
 if (!$sdk) { throw 'Install Windows SDK with MakeAppx.exe to build MSIX.' }
