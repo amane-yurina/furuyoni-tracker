@@ -15,7 +15,6 @@ jobs:
       MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
       MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
       MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
-      FURUSCOPE_UPDATE_PUBLIC_KEY: ${{ vars.FURUSCOPE_UPDATE_PUBLIC_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,15 +27,13 @@ jobs:
       - run: cargo install tauri-cli --version "^2" --locked
       - run: npm ci
       - run: npm test
-      - run: cargo tauri build
+      - run: npm run package
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - run: node test/native-smoke.ts src-tauri/target/release/furuscope.exe
-      - run: node scripts/update-release.mjs
-        env:
-          FURUSCOPE_UPDATE_PRIVATE_KEY: ${{ secrets.FURUSCOPE_UPDATE_PRIVATE_KEY }}
+      - run: node scripts/verify-windows-release.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: signed-windows
+          name: unsigned-windows
           path: |
             src-tauri/target/release/version.json
             src-tauri/target/release/furuscope.exe
@@ -44,4 +41,4 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$env:GITHUB_REF_NAME" --verify-tag --generate-notes src-tauri/target/release/furuscope.exe src-tauri/target/release/version.json
+        run: gh release create "$env:GITHUB_REF_NAME" --verify-tag --generate-notes src-tauri/target/release/furuscope.exe

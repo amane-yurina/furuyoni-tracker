@@ -10,7 +10,8 @@
     "start": "cargo tauri dev",
     "test": "node --test test/core.test.ts",
     "package:debug": "cargo tauri build --debug --no-bundle --config src-tauri/debug.conf.json",
-    "package": "node scripts/update-release.mjs package"
+    "package": "node scripts/update-release.mjs package",
+    "sign": "node scripts/update-release.mjs sign"
   },
   "dependencies": {},
   "devDependencies": {

@@ -6,7 +6,8 @@ const {version} = JSON.parse(readFileSync(new URL('../../tauri.conf.json', relea
 const manifest = JSON.parse(readFileSync(new URL('version.json', release), 'utf8'));
 const exe = readFileSync(new URL('furuscope.exe', release));
 const hash = createHash('sha256').update(exe).digest('hex');
-if (!manifest.signature || manifest.version !== version ||
+const ci = process.env.GITHUB_ACTIONS === 'true' || process.env.CI === 'true';
+if ((ci && 'signature' in manifest) || manifest.version !== version ||
     manifest.size !== exe.length || manifest.sha256 !== hash) {
   throw new Error('Windows release files are out of sync. Run npm run package first.');
 }

@@ -85,13 +85,13 @@ Windows x64 checks for updates on launch and from Options. Downloads stay in mem
 
 ### One-time configuration
 
-1. On Windows, run `npm run package`. The first run creates a Git-ignored `update-key.pem` in the repository root and prints the public key. Later runs reuse the key. Back it up securely outside the checkout before distributing the first build. Keep the same key across machines and releases. If you already have a key, restore it before building. The output files are `src-tauri/target/release/furuscope.exe` and `src-tauri/target/release/version.json`. Upload both as described below. Never distribute the PEM file.
-2. Configure the base64 public key as the GitHub Actions variable `FURUSCOPE_UPDATE_PUBLIC_KEY` and the full PEM as the secret `FURUSCOPE_UPDATE_PRIVATE_KEY` in the protected `windows-release` environment for tagged releases. Protect release tags. To sign default-branch builds in `build.yml` with the same key, configure the matching repository variable and secret as well, only in a repository with trusted workflow authors. Without the variable, or for PRs and other refs, the Windows artifact contains a test-only pair signed with a disposable key. Never publish those builds. The `furuscope-windows-x64` artifact contains both files. Distribute the first stable key-enabled exe manually.
+1. Keep the existing Git-ignored Ed25519 key `update-key.pem` in a trusted local checkout and back it up securely. The public key is pinned in `scripts/update-release.mjs`. Local builds sign automatically when the matching key is present.
+2. CI uses only the public key. Remove any previously configured update signing secrets from GitHub. Never publish the unsigned manifest.
 3. Install the Windows SDK with MakeAppx for local builds. Configure the Store identity below. Disable stale caching for the website's `downloads/latest/*` paths.
 
 ### Publishing
 
-Match the stable version in Cargo.toml, Cargo.lock, tauri.conf.json and the npm package files, then push a matching tag such as `v0.2.0`. The Windows release workflow tests, signs the update manifest and publishes the exe and version.json to GitHub Releases. Publish those same artifacts to the website manually in the following order.
+Match the Cargo, Tauri and npm versions and push a tag such as `v0.2.0`. GitHub Releases publishes only the exe. Extract the trusted tag run's `unsigned-windows` artifact into `artifacts/windows`. From a trusted checkout of the same version run `npm run sign -- artifacts/windows` to sign version.json in place without rebuilding. The default folder is `src-tauri/target/release`. Publish the exe and signed manifest manually in the following order.
 
 1. Upload the exe to `/downloads/releases/0.2.0/furuscope.exe` using the actual version. Never overwrite a published version. Verify the public file's SHA-256 against version.json.
 2. Update `/downloads/latest/furuscope.exe` with the same file or a redirect to it.
