@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <path id="petal" d="M32 33C26 30 21 24 21 17C21 11 25 6 29 4L32 9L35 4C39 6 43 11 43 17C43 24 38 30 32 33Z"/>
+    <g id="flower">
+    <g fill="#f7a5c1" stroke="#bb577c" stroke-width="1.35" stroke-linejoin="round">
+      <use href="#petal" transform="rotate(0 32 33)"/>
+      <use href="#petal" transform="rotate(72 32 33)"/>
+      <use href="#petal" transform="rotate(144 32 33)"/>
+      <use href="#petal" transform="rotate(216 32 33)"/>
+      <use href="#petal" transform="rotate(288 32 33)"/>
+    </g>
+    <g fill="#bd5379">
+      <path transform="rotate(0 32 33)" d="M31.3 32l-.5-8a2 2 0 1 1 2.4 0l-.5 8z"/>
+      <path transform="rotate(144 32 33)" d="M31.3 32l-.5-8a2 2 0 1 1 2.4 0l-.5 8z"/>
+      <path transform="rotate(288 32 33)" d="M31.3 32l-.5-8a2 2 0 1 1 2.4 0l-.5 8z"/>
+    </g>
+    <circle cx="32" cy="33" r="3" fill="#ffe8ae"/>
+    </g>
+    <clipPath id="lens"><circle cx="38" cy="36" r="13"/></clipPath>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#fff2f6"/>
+  <g transform="translate(2 2) scale(.94)">
+  <use href="#flower"/>
+  <g clip-path="url(#lens)">
+    <circle cx="38" cy="36" r="13" fill="#fff2f6"/>
+    <g transform="translate(38 36) scale(1.5) translate(-38 -36)"><use href="#flower"/></g>
+  </g>
+  <g fill="none" stroke="#e3f4f1"><path d="M47 45L59 57" stroke-width="9" stroke-linecap="round"/><circle cx="38" cy="36" r="13" stroke-width="7"/></g>
+  <g fill="none" stroke="#244e53"><path d="M47 45L59 57" stroke-width="6" stroke-linecap="round"/><circle cx="38" cy="36" r="13" stroke-width="5.5"/></g>
+  </g>
+</svg>

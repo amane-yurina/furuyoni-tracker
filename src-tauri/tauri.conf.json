@@ -1,5 +1,5 @@
 {
-  "productName": "Furuyoni Tracker",
+  "productName": "furuscope",
   "version": "0.1.0",
   "identifier": "org.furuyoni.tracker",
   "build": {
@@ -11,7 +11,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Furuyoni Tracker",
+        "title": "furuscope",
         "width": 1350,
         "height": 806
       }
@@ -25,12 +25,12 @@
     }
   },
   "bundle": {
-    "shortDescription": "Furuyoni Tracker analyzes Furuyoni Digital replays to track match records, decks, and card statistics.",
+    "shortDescription": "furuscope analyzes Furuyoni Digital replays to track match records, decks, and card statistics.",
     "active": true,
     "icon": [
-      "../assets/Sakura.ico",
-      "../assets/Sakura.icns",
-      "../assets/Sakura.png"
+      "../assets/furuscope.ico",
+      "../assets/furuscope.icns",
+      "../assets/furuscope.png"
     ],
     "windows": {
       "webviewInstallMode": {

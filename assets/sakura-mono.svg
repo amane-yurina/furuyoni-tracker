@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <path id="petal" d="M32 33C26 30 21 24 21 17C21 11 25 6 29 4L32 9L35 4C39 6 43 11 43 17C43 24 38 30 32 33Z"/>
+    <g id="flower">
+    <g fill="currentColor">
+      <use href="#petal" transform="rotate(0 32 33)"/>
+      <use href="#petal" transform="rotate(72 32 33)"/>
+      <use href="#petal" transform="rotate(144 32 33)"/>
+      <use href="#petal" transform="rotate(216 32 33)"/>
+      <use href="#petal" transform="rotate(288 32 33)"/>
+    </g>
+    </g>
+    <clipPath id="lens"><circle cx="38" cy="36" r="13"/></clipPath>
+    <mask id="clearance"><rect width="64" height="64" fill="white"/><path d="M47 45L59 57" stroke="black" stroke-width="10" stroke-linecap="round"/><circle cx="38" cy="36" r="17.5"/></mask>
+    <mask id="flower-center"><rect width="64" height="64" fill="white"/><circle cx="32" cy="33" r="3"/><path d="M30 29l-2-4m7 5 3-4" stroke="black" stroke-width="2.5" stroke-linecap="round"/></mask>
+  </defs>
+  <use href="#flower" mask="url(#clearance)"/>
+  <g clip-path="url(#lens)">
+    <g transform="translate(38 36) scale(1.5) translate(-38 -36)" mask="url(#flower-center)"><use href="#flower"/></g>
+  </g>
+  <g fill="none" stroke="currentColor"><path d="M47 45L59 57" stroke-width="6" stroke-linecap="round"/><circle cx="38" cy="36" r="13" stroke-width="4"/></g>
+</svg>

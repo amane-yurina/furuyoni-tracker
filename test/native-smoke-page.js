@@ -12,6 +12,16 @@
   try {
     await window.__TAURI__.event.emit('native-smoke-stage', 'Waiting for fixture deck');
     const deck = await waitFor(() => document.querySelector('.deckhead .link'), 'Fixture deck did not render');
+    const title = document.querySelector('.titlebar .title-drag');
+    const icon = title?.firstElementChild;
+    if (icon?.getAttribute('src') !== 'sakura-transparent.svg' || icon.nextSibling?.textContent.trim() !== 'furuscope') {
+      throw new Error('The title bar icon should precede the furuscope name');
+    }
+    await waitFor(() => icon.naturalWidth > 0, 'The title bar icon did not load');
+    const website = document.querySelector('.titlebar a');
+    if (website?.href !== 'https://furuscope.com/' || !website.nextElementSibling?.textContent.includes('Options')) {
+      throw new Error('furuscope.com link should appear to the left of Options');
+    }
     deck.click();
     await window.__TAURI__.event.emit('native-smoke-stage', 'Opening deck export');
     const copy = await waitFor(() => document.querySelector('.dialog.actions button'), 'Export dialog did not open');

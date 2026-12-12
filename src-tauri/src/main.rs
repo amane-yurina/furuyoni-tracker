@@ -22,6 +22,11 @@ struct Store {
     folder: Mutex<PathBuf>,
     settings: Mutex<Value>,
 }
+fn data_override() -> Option<PathBuf> {
+    std::env::var_os("FURUSCOPE_DATA")
+        .or_else(|| std::env::var_os("FURUYONI_TRACKER_DATA"))
+        .map(PathBuf::from)
+}
 fn atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     let mut tmp = tempfile::NamedTempFile::new_in(path.parent().unwrap()).map_err(err)?;
     tmp.write_all(bytes).map_err(err)?;
@@ -30,15 +35,25 @@ fn atomic(path: &Path, bytes: &[u8]) -> Result<()> {
 }
 fn store() -> Result<Store> {
     let home = dirs::home_dir().ok_or("Missing home directory")?;
-    let root = std::env::var_os("FURUYONI_TRACKER_DATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            if cfg!(windows) {
-                dirs::data_local_dir().unwrap().join("FuruyoniTracker")
-            } else {
-                home.join("Library/Application Support/Furuyoni Tracker")
-            }
-        });
+    let root = if let Some(path) = data_override() {
+        path
+    } else {
+        let (parent, legacy_name) = if cfg!(windows) {
+            (
+                dirs::data_local_dir().ok_or("Missing local app data directory")?,
+                "FuruyoniTracker",
+            )
+        } else {
+            (home.join("Library/Application Support"), "Furuyoni Tracker")
+        };
+        let current = parent.join("furuscope");
+        let legacy = parent.join(legacy_name);
+        if !current.exists() && legacy.is_dir() {
+            legacy
+        } else {
+            current
+        }
+    };
     fs::create_dir_all(root.join("imports")).map_err(err)?;
     let steam = if cfg!(windows) {
         PathBuf::from(
@@ -199,7 +214,7 @@ async fn export_image(uri: String, copy: bool) -> Result<()> {
             })
             .map_err(err)?;
     } else if let Some(f) = rfd::AsyncFileDialog::new()
-        .set_file_name("Furuyoni.jpg")
+        .set_file_name("furuscope.jpg")
         .add_filter("JPEG", &["jpg"])
         .save_file()
         .await
@@ -211,6 +226,7 @@ async fn export_image(uri: String, copy: bool) -> Result<()> {
 #[tauri::command]
 fn link(name: String) -> Result<()> {
     open::that(match name.as_str() {
+        "website" => "https://furuscope.com",
         "commons" => "https://furuyoni.sekiseiro.com/re/add-contents/commons/",
         "privacy" => "https://github.com/amane-yurina/furuyoni-tracker",
         _ => return Err("Unknown link".into()),
@@ -274,8 +290,7 @@ fn sharing_key(
 }
 fn main() {
     use tauri::Listener;
-    let smoke = std::env::args().any(|arg| arg == "--native-smoke")
-        && std::env::var_os("FURUYONI_TRACKER_DATA").is_some();
+    let smoke = std::env::args().any(|arg| arg == "--native-smoke") && data_override().is_some();
     tauri::Builder::default()
         .setup(move |app| {
             if smoke {
@@ -338,5 +353,5 @@ fn main() {
             artwork::install_art
         ])
         .run(tauri::generate_context!())
-        .expect("Run Furuyoni Tracker");
+        .expect("Run furuscope");
 }

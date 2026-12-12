@@ -8,7 +8,7 @@
   "app": {
     "windows": [
       {
-        "title": "Furuyoni Tracker",
+        "title": "furuscope",
         "width": 1350,
         "height": 806,
         "titleBarStyle": "Overlay",

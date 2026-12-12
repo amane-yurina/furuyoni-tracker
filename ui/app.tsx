@@ -12,10 +12,14 @@ const metrics=['lifeStat','auraStat','usesStat','coversStat'];
 const metricColumns=[3,2,4,5];
 const palette=['transparent','#b9100f','#099f32','#635bd8'];
 const onWindows=navigator.userAgent.includes('Windows');
-function TitleBar({options,label}:{options?:()=>void,label:(key:string)=>string}){
+function TitleBar({options,website,label}:{options?:()=>void,website:()=>void,label:(key:string)=>string}){
   const win=window.__TAURI__.window.getCurrentWindow();
   return <header className="titlebar">
-    <strong className={'title-drag'+(onWindows?'':' mac-title')} data-tauri-drag-region>{label('title')}</strong>
+    <strong className={'title-drag'+(onWindows?'':' mac-title')} data-tauri-drag-region>
+      <img className="title-icon" src="sakura-transparent.svg" alt=""/>
+      {label('title')}
+    </strong>
+    <a className="website-link" href="https://furuscope.com" onClick={e=>{e.preventDefault();website();}}>furuscope.com</a>
     {options&&<button onClick={options}>⚙ {label('options')}</button>}
     {onWindows&&<div className="window-controls">
       <button aria-label={label('minimizeWindow')} title={label('minimizeWindow')} onClick={()=>win.minimize()}>─</button>
@@ -29,8 +33,9 @@ function App(){
   const [metric,tab]=useState(0),[options,settings]=useState(false),[error,fail]=useState(''),[preview,hover]=useState<any>(null);
   const [share,exportGame]=useState<{game:Game,side?:number}|null>(null),sheet=useRef<HTMLDivElement>(null);
   const run=(job:Promise<any>)=>job.catch(e=>fail(String(e.message??e)));
+  const openWebsite=()=>run(api.link('website'));
   useEffect(()=>{const reload=()=>run(api.state().then(update));const stop=api.changed(reload);reload();return stop;},[]);
-  if(!state)return <><TitleBar label={k=>translations.en[k]}/><p>{error||'…'}</p></>;
+  if(!state)return <><TitleBar website={openWebsite} label={k=>translations.en[k]}/><p>{error||'…'}</p></>;
   const pref=state.settings,system=state.locale.split('-')[0],lang=pref.Language==='system'?system:pref.Language;
   const code=['ko','ja'].includes(lang)?lang:'en',index=['ko','ja','en'].indexOf(code);
   const t=(k:string,...args:any[])=>(translations[code][k]??k).replace(/\{(\d+)\}/g,(_,i)=>String(args[+i]));
@@ -81,7 +86,7 @@ function App(){
   const outcome=(g:Game)=>t(({Win:'win',Loss:'loss',Draw:'draw',Interrupted:'interrupt'})[g.Result]);
   const save=(v:object)=>run(api.settings(v));
   return <div className="app-window">
-    <TitleBar options={()=>settings(true)} label={t}/>
+    <TitleBar options={()=>settings(true)} website={openWebsite} label={t}/>
     <nav><button onClick={()=>run(api.files())}>↧ {t('import')}</button><button onClick={()=>run(api.folder())}>▱ {t('folder')}</button><button onClick={()=>run(api.refresh())}>↻ {t('refresh')}</button><small className="nav-status">{state.replayLoading&&<span className="replay-spinner" role="status" aria-label={t('loadingReplays')}/>}{t(state.artStatus,state.downloadMB)}</small></nav>
     {error&&<button className="error" onClick={()=>fail('')}>{error} ×</button>}
     <div className="columns"><article><div className="filters"><button className={!filters.length?'picked':''} onClick={()=>filter([])}>ALL</button>

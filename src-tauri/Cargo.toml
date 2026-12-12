@@ -1,6 +1,7 @@
 [package]
-name = "furuyoni-tracker"
-description = "Furuyoni Tracker analyzes Furuyoni Digital replays to track match records, decks, and card statistics."
+name = "furuscope"
+description = "furuscope analyzes Furuyoni Digital replays to track match records, decks, and card statistics."
+homepage = "https://furuscope.com"
 version = "0.1.0"
 edition = "2021"
 

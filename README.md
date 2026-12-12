@@ -1,12 +1,12 @@
-# Furuyoni Tracker
+# furuscope
 
-Furuyoni Tracker analyzes Furuyoni Digital replays on Windows and macOS. Review your record with each goddess trio, compare both players’ decks, and see which cards dealt the most damage. The tracker includes matches where each player brought three candidate goddesses and fielded two.
+furuscope analyzes Furuyoni Digital replays on Windows and macOS. Review your record with each goddess trio, compare both players’ decks, and see which cards dealt the most damage. The app includes matches where each player brought three candidate goddesses and fielded two. [furuscope.com](https://furuscope.com)
 
-<img width="1350" height="805" alt="Furuyoni Tracker showing match history, card statistics, and decks" src="https://github.com/user-attachments/assets/034a77eb-1f39-4aa0-beb4-c1f2b90cbf9c" />
+<img width="1350" height="805" alt="furuscope showing match history, card statistics, and decks" src="https://github.com/user-attachments/assets/034a77eb-1f39-4aa0-beb4-c1f2b90cbf9c" />
 
 ## Getting started
 
-1. Download the artifact from a successful **Build Tauri desktop** run in GitHub Actions. On Windows x64, extract the artifact ZIP and run `furuyoni-tracker.exe` directly. On Apple Silicon Macs, open the DMG. Windows uses the shared WebView2 runtime. macOS uses the system WebKit runtime.
+1. Download the artifact from a successful **Build Tauri desktop** run in GitHub Actions. On Windows x64, extract the artifact ZIP and run `furuscope.exe` directly. On Apple Silicon Macs, open the DMG. Windows uses the shared WebView2 runtime. macOS uses the system WebKit runtime.
 2. The left panel lists the goddess combinations found in your Steam replays. If Steam is installed on another drive, click **Change folder** and select the game's `replay` folder.
 3. Select one of your combinations on the left, then choose a match under **Opponent Goddesses** in the middle panel. The app shows that match's card statistics and both players' decks.
 
@@ -52,16 +52,16 @@ const myLifeDamage = game.Cards.filter(([side, , , life]) => side === 0 && life 
 
 - Open **Options** on the right of the title bar to select the system language, Korean, Japanese, or English. On first launch, the app uses the system display language and falls back to English for unsupported languages. It remembers an explicit language choice on subsequent launches.
 - Zoom ranges from 75% to 200%. Use `Ctrl` + `+` or `Ctrl` + `-` to move one step, and `Ctrl` + `0` to return to 100%. In windowed mode, the window resizes with its contents within the monitor's work area. When maximized, only the contents change size.
-- On first launch, the app downloads the official Commons ZIP in the background. You can browse your matches during the download. Thumbnails appear in the open deck when the images are ready. Images are cached in `%LOCALAPPDATA%\FuruyoniTracker\commons-cards` for future launches. Download progress appears at the right of the menu bar and in **Options**.
+- On first launch, the app downloads the official Commons ZIP in the background. You can browse your matches during the download. Thumbnails appear in the open deck when the images are ready. Images are cached in the app data directory’s `commons-cards` subfolder for future launches. Download progress appears at the right of the menu bar and in **Options**.
 - The app updates an existing image cache once after an upgrade. When the season in a replay differs from the printed card's season, it uses verified filename mappings. If another printing of the same card is shown, the list and preview indicate **Other edition artwork**. Printed effects can vary between editions.
 - If a download is interrupted, use the automatic download and retry option in **Options**. To use official artwork you downloaded yourself, go to **Commons image folder → Choose folder**. A manually selected folder takes priority.
-- Language, zoom, and image folder settings are stored in `%LOCALAPPDATA%\FuruyoniTracker\settings.json`.
+- Language, zoom, and image folder settings are stored in `settings.json` in the app data directory.
 
 This is an unofficial fan tool for [桜降る代に決闘を](https://furuyoni.sekiseiro.com/). Card names are taken from Furuyoni Digital. Artwork credit: **ふるよに再演コモンズ/BakaFire,TOKIAME**. The app loads artwork from its local cache or a folder you choose. [Commons terms of use and downloads](https://furuyoni.sekiseiro.com/re/add-contents/commons/) · [Fan work guidelines](https://furuyoni.sekiseiro.com/re/add-contents/guidelines/)
 
 ## Replay storage and read errors
 
-On Windows the desktop app reads the existing tracker data directory. On macOS the desktop settings, imports and Commons cache live under the app's Application Support directory. The app stores the selected Windows replay folder path in `%LOCALAPPDATA%\FuruyoniTracker\folder.txt`. Manually imported replays are copied into the adjacent `imports` subfolder, so they remain in your history after a restart or a change of watched folder.
+The app data directory is `%LOCALAPPDATA%\furuscope` on Windows and `~/Library/Application Support/furuscope` on macOS. If the new directory does not exist, the app continues using an existing `FuruyoniTracker` directory on Windows or `Furuyoni Tracker` directory on macOS. The app stores the selected replay folder path in `folder.txt` and copies manually imported replays into the adjacent `imports` subfolder, so they remain in your history after a restart or a change of watched folder.
 
 If the game is still writing a replay, the app retries on the next scan. A file that cannot be read does not prevent other matches from appearing in your statistics.
 
@@ -77,7 +77,7 @@ npm start
 
 The frontend build generates `out/` from the UI and analysis worker. Tauri embeds those files when packaging.
 
-Run `npm run package` on the target operating system. The standalone Windows executable is `src-tauri/target/release/furuyoni-tracker.exe`. The macOS disk image is in `src-tauri/target/release/bundle/dmg/`. GitHub Actions packages Windows x64 and Apple Silicon builds. The macOS build is unsigned and has not been notarized.
+Run `npm run package` on the target operating system. The standalone Windows executable is `src-tauri/target/release/furuscope.exe`. The macOS disk image is in `src-tauri/target/release/bundle/dmg/`. GitHub Actions packages Windows x64 and Apple Silicon builds. The macOS build is unsigned and has not been notarized.
 
 ### Regression checks
 

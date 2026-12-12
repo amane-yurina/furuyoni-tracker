@@ -9,8 +9,11 @@ main .columns{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);display:grid;
 @media(prefers-reduced-motion:reduce){.replay-spinner{animation:none}}
 
 .titlebar{height:36px;padding:0;gap:0;background:#86d0d3;user-select:none}
-.title-drag{align-self:stretch;flex:1;display:flex;align-items:center;padding-left:12px;color:#fff}
+.title-drag{align-self:stretch;flex:1;display:flex;align-items:center;gap:6px;padding-left:12px;color:#fff}
+.title-icon{width:22px;height:22px;flex:none;pointer-events:none}
 .mac-title{padding-left:100px}
+.website-link{display:inline-flex;align-items:center;height:100%;padding:5px 8px;color:inherit;text-underline-offset:2px;white-space:nowrap}
+.website-link:hover,.website-link:focus-visible{background:#ebf5f5}
 .titlebar>button,.window-controls button{height:100%;border-radius:0}
 .window-controls{height:100%;display:flex}
 .window-controls button{width:44px;font:16px system-ui}

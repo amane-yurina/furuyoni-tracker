@@ -10,11 +10,11 @@ jobs:
         include:
           - os: windows-latest
             arch: windows-x64
-            binary: furuyoni-tracker.exe
-            package: furuyoni-tracker.exe
+            binary: furuscope.exe
+            package: furuscope.exe
           - os: macos-latest
             arch: macos-arm64
-            binary: bundle/macos/Furuyoni Tracker.app/Contents/MacOS/furuyoni-tracker
+            binary: bundle/macos/furuscope.app/Contents/MacOS/furuscope
             package: bundle/dmg/*.dmg
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -31,6 +31,15 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run package
+      - name: Verify macOS app icon
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          BUNDLE_BINARY: ${{ matrix.binary }}
+        run: |
+          contents="$(dirname "$(dirname "src-tauri/target/release/$BUNDLE_BINARY")")"
+          icon="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$contents/Info.plist")"
+          cmp assets/furuscope.icns "$contents/Resources/${icon%.icns}.icns"
       - name: Start release app with an isolated replay library
         run: node test/native-smoke.ts "src-tauri/target/release/${{ matrix.binary }}"
       - name: Record package sizes
@@ -46,6 +55,6 @@ jobs:
           "Application payload excluding shared webview and artwork: $size bytes" >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         with:
-          name: FuruyoniTracker-${{ matrix.arch }}
+          name: furuscope-${{ matrix.arch }}
           path: src-tauri/target/release/${{ matrix.package }}
           if-no-files-found: error
