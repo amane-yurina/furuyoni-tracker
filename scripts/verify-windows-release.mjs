@@ -1,8 +1,9 @@
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 
-const release = new URL('../src-tauri/target/release/', import.meta.url);
-const {version} = JSON.parse(readFileSync(new URL('../../tauri.conf.json', release), 'utf8'));
+import {pathToFileURL} from 'node:url';
+const release = process.argv[2] ? pathToFileURL(process.argv[2] + '/') : new URL('../src-tauri/target/release/', import.meta.url);
+const {version} = JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
 const manifest = JSON.parse(readFileSync(new URL('version.json', release), 'utf8'));
 const exe = readFileSync(new URL('furuscope.exe', release));
 const hash = createHash('sha256').update(exe).digest('hex');

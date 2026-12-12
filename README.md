@@ -105,11 +105,10 @@ In Partner Center, open the MSIX product and select **Product management → Pro
 
 | Variable | Partner Center field |
 | --- | --- |
-| MSIX_IDENTITY_NAME | Package/Identity/Name |
 | MSIX_PUBLISHER | Package/Identity/Publisher (include CN=) |
 | MSIX_PUBLISHER_DISPLAY_NAME | Package/Properties/PublisherDisplayName |
 
-Run `npm run package` on Windows. Both Windows workflows include `furuscope.msix` alongside the two portable files. The defaults are `furuscope`, publisher `CN=8A82F693-DF8B-4160-8A2D-B28769E75642` and display name `amane-yurina`. Each variable independently overrides its default. Verify all three against Partner Center before submission. To repackage an existing matching build after setting variables, run `.\scripts\package-msix.ps1`.
+Run `npm run package` on Windows. Both Windows workflows include `furuscope.msix` alongside the two portable files. The Store identity name is fixed at `amane-yurina.furuscope`. With the default publisher `CN=8A82F693-DF8B-4160-8A2D-B28769E75642` the package family is `amane-yurina.furuscope_v48hf9gc5cp98`. The publisher display name defaults to `amane-yurina`. The app appears as `furuscope`. Run `.\scripts\package-msix.ps1` to repackage the local release or `.\scripts\package-msix.ps1 -ReleaseDirectory .` for a matching exe and version.json extracted into the repository root.
 
 Submit only `src-tauri/target/release/furuscope.msix` to Partner Center. The package is unsigned locally. Microsoft Store handles signing and distribution. The full-trust desktop capability supports the existing Win32 app and local replay access. Increment the app version for subsequent submissions. The fourth package version component stays zero. With Windows package identity the app disables the portable updater and Microsoft Store manages updates. Verify the Store settings label and replay access on a Store flight before publishing.
 

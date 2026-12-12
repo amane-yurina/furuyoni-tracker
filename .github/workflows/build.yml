@@ -14,7 +14,6 @@ jobs:
             package: furuscope.exe
     runs-on: ${{ matrix.os }}
     env:
-      MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
       MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
       MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
     timeout-minutes: 60

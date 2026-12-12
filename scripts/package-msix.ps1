@@ -1,18 +1,17 @@
+param([string]$ReleaseDirectory = 'src-tauri/target/release')
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
-$release = (Resolve-Path 'src-tauri/target/release').Path
+$release = (Resolve-Path -LiteralPath $ReleaseDirectory).Path
 $output = Join-Path $release 'furuscope.msix'
-if (Test-Path -LiteralPath $output) { Remove-Item -LiteralPath $output }
-$name = $env:MSIX_IDENTITY_NAME
+$name = 'amane-yurina.furuscope'
 $publisher = $env:MSIX_PUBLISHER
 $display = $env:MSIX_PUBLISHER_DISPLAY_NAME
-if (!$name) { $name = 'furuscope' }
 if (!$display) { $display = 'amane-yurina' }
 if (!$publisher) { $publisher = 'CN=8A82F693-DF8B-4160-8A2D-B28769E75642' }
 $name = [Security.SecurityElement]::Escape($name)
 $publisher = [Security.SecurityElement]::Escape($publisher)
 $display = [Security.SecurityElement]::Escape($display)
-$version = & node scripts/verify-windows-release.mjs
+$version = & node scripts/verify-windows-release.mjs $release
 if ($LASTEXITCODE -ne 0) { throw 'Windows release verification failed.' }
 $sdk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" |
     Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
