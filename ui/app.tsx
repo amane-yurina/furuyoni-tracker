@@ -122,7 +122,11 @@ function App(){
     {options&&<div className="modal"><div className="dialog"><h3>{t('options')}</h3><label>{t('language')}<select value={pref.Language} onChange={e=>save({Language:e.target.value})}>{['system','ko','ja','en'].map((v,i)=><option key={v} value={v}>{[t('systemLanguage'),'한국어','日本語','English'][i]}</option>)}</select></label>
       <label>{t('zoom')}<select value={pref.Zoom} onChange={e=>save({Zoom:+e.target.value})}>{[75,90,100,110,125,150,175,200].map(n=><option key={n} value={n}>{n}%</option>)}</select></label>
       {updates(code,true)}
-      <button onClick={()=>run(api.link('privacy'))}>{t('replaySharingPrivacy')}</button><label><input type="checkbox" checked={pref.ShareReplays===true} onChange={e=>save({ShareReplays:e.target.checked})}/>{t('replaySharingEnable')}</label><button onClick={()=>run(api.link('commons'))}>{credit}</button>{SHARING_DEBUG&&<SharingLog/>}
+      <div className="sharing-option">
+        <label><input type="checkbox" checked={pref.ShareReplays===true} onChange={e=>save({ShareReplays:e.target.checked})}/>{t('replaySharingEnable')}</label>
+        <a href="https://furuscope.com/policies/privacy" onClick={e=>{e.preventDefault();run(api.link('privacy'));}}>({t('privacyStatement')})</a>
+      </div>
+      <button onClick={()=>run(api.link('commons'))}>{credit}</button>{SHARING_DEBUG&&<SharingLog/>}
       <div className="option-links">
         <a href="https://furuscope.com" onClick={e=>{e.preventDefault();run(api.link('website'));}}>furuscope.com</a>
         <a href="https://discord.gg/sTQfu8MAjR" onClick={e=>{e.preventDefault();run(api.link('discord'));}}>Join our Discord and report bug</a>

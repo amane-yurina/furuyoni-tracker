@@ -13,27 +13,34 @@ if(packaging&&process.platform!=='win32'){
   process.exit(0);
 }
 
-const {version}=JSON.parse(readFileSync('src-tauri/tauri.conf.json'));
-const cargo=readFileSync('src-tauri/Cargo.toml','utf8').match(/^version = "([^"]+)"/m)?.[1];
-if(!/^\d+\.\d+\.\d+$/.test(version)||cargo!==version||
-   (process.env.GITHUB_REF_TYPE==='tag'&&process.env.GITHUB_REF_NAME!=='v'+version))
-  throw Error('Tag, Cargo and Tauri versions must agree');
+const args=process.argv.slice(3);
+const ignoreVersion=!packaging&&args.includes('--ignore-version');
+const paths=args.filter(arg=>arg!=='--ignore-version');
+if(!packaging&&(paths.length>1||paths.some(arg=>arg.startsWith('--'))))
+  throw Error('Usage: npm run sign -- [directory] [--ignore-version]');
+const dir=packaging?release:paths[0]||release;
+const output=join(dir,'version.json');
+const original=packaging?null:JSON.parse(readFileSync(output));
+const {version}=ignoreVersion?original:JSON.parse(readFileSync('src-tauri/tauri.conf.json'));
+if(!ignoreVersion){
+  const cargo=readFileSync('src-tauri/Cargo.toml','utf8').match(/^version = "([^"]+)"/m)?.[1];
+  if(!/^\d+\.\d+\.\d+$/.test(version)||cargo!==version||
+     (process.env.GITHUB_REF_TYPE==='tag'&&process.env.GITHUB_REF_NAME!=='v'+version))
+    throw Error('Tag, Cargo and Tauri versions must agree');
+}
 
 if(packaging){
   execFileSync('cargo',['tauri','build',...process.argv.slice(3)],{
     stdio:'inherit',env:{...process.env,FURUSCOPE_UPDATE_PUBLIC_KEY:pub}
   });
 }
-const dir=packaging?release:process.argv[3]||release;
-const output=join(dir,'version.json');
 const bytes=readFileSync(join(dir,'furuscope.exe'));
 const size=bytes.length;
 if(!size||size>150*1024*1024||!bytes.includes(pub))throw Error('Unexpected executable or update public key');
 const sha256=createHash('sha256').update(bytes).digest('hex');
 const manifest={version,size,sha256};
 if(!packaging){
-  const original=JSON.parse(readFileSync(output));
-  if(original.version!==version||original.size!==size||original.sha256!==sha256)
+  if((!ignoreVersion&&original.version!==version)||original.size!==size||original.sha256!==sha256)
     throw Error('Artifact mismatch. Check out the matching release and verify the downloaded files.');
 }
 if(!ci&&(!packaging||existsSync('update-key.pem'))){

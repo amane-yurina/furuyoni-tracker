@@ -233,7 +233,7 @@ fn link(name: String) -> Result<()> {
             return open::that(updater::latest_asset("furuscope.exe")).map_err(err)
         }
         "commons" => "https://furuyoni.sekiseiro.com/re/add-contents/commons/",
-        "privacy" => "https://github.com/amane-yurina/furuyoni-tracker",
+        "privacy" => "https://furuscope.com/policies/privacy",
         _ => return Err("Unknown link".into()),
     })
     .map_err(err)

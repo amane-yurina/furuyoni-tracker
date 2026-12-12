@@ -1,5 +1,7 @@
 # furuscope
 
+Convert replays to statistics.
+
 furuscope analyzes Furuyoni Digital replays on Windows and macOS. Review your record with each goddess trio, compare both players’ decks, and see which cards dealt the most damage. The app includes matches where each player brought three candidate goddesses and fielded two. [furuscope.com](https://furuscope.com)
 
 <img width="1350" height="805" alt="furuscope showing match history, card statistics, and decks" src="https://github.com/user-attachments/assets/034a77eb-1f39-4aa0-beb4-c1f2b90cbf9c" />
@@ -90,6 +92,8 @@ Windows x64 checks for updates on launch and from Options. Downloads stay in mem
 3. Install the Windows SDK with MakeAppx for local builds. Configure the Store identity below.
 
 ### Publishing
+
+For local update tests, edit only the version in a copy of the matching version.json and run `npm run sign -- artifacts/windows --ignore-version`. This signs the manifest version without comparing versions. Size, SHA-256 and key checks still apply. The executable keeps its embedded version, so it may prompt again after restart.
 
 The portable updater fetches [version.json](https://github.com/amane-yurina/furuscope/releases/latest/download/version.json) from the latest public GitHub release. After verifying the signature and comparing versions it downloads `https://github.com/amane-yurina/furuscope/releases/download/v{version}/furuscope.exe`. The signed version pins the executable even if another release becomes latest during the update.
 

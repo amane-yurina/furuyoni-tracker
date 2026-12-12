@@ -23,6 +23,10 @@
     const links = await waitFor(() => document.querySelector('.dialog .option-links'), 'Options links missing');
     if (/Commons image folder|Use automatic download/.test(links.closest('.dialog').textContent)) throw new Error('Unexpected image options');
     const [website, discord] = links.querySelectorAll('a');
+    const privacy = links.closest('.dialog').querySelector('.sharing-option label + a');
+    if (privacy?.href !== 'https://furuscope.com/policies/privacy' || privacy.textContent !== '(Privacy statement)') {
+      throw new Error('Missing privacy link beside the replay sharing checkbox');
+    }
     if (website?.href !== 'https://furuscope.com/' || website.textContent !== 'furuscope.com' ||
         discord?.href !== 'https://discord.gg/sTQfu8MAjR' || discord.textContent !== 'Join our Discord and report bug') {
       throw new Error('Incorrect website or bug report link in Options');
