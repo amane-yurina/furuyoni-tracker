@@ -18,10 +18,17 @@
       throw new Error('The title bar icon should precede the furuscope name');
     }
     await waitFor(() => icon.naturalWidth > 0, 'The title bar icon did not load');
-    const website = document.querySelector('.titlebar a');
-    if (website?.href !== 'https://furuscope.com/' || !website.nextElementSibling?.textContent.includes('Options')) {
-      throw new Error('furuscope.com link should appear to the left of Options');
+    if (document.querySelector('.titlebar a')) throw new Error('Unexpected title bar link');
+    document.querySelector('.titlebar > button').click();
+    const links = await waitFor(() => document.querySelector('.dialog .option-links'), 'Options links missing');
+    if (/Commons image folder|Use automatic download/.test(links.closest('.dialog').textContent)) throw new Error('Unexpected image options');
+    const [website, discord] = links.querySelectorAll('a');
+    if (website?.href !== 'https://furuscope.com/' || website.textContent !== 'furuscope.com' ||
+        discord?.href !== 'https://discord.gg/sTQfu8MAjR' || discord.textContent !== 'Join our Discord and report bug') {
+      throw new Error('Incorrect website or bug report link in Options');
     }
+    links.nextElementSibling.querySelector('button').click();
+    await waitFor(() => !document.querySelector('.dialog'), 'Options did not close');
     deck.click();
     await window.__TAURI__.event.emit('native-smoke-stage', 'Opening deck export');
     const copy = await waitFor(() => document.querySelector('.dialog.actions button'), 'Export dialog did not open');

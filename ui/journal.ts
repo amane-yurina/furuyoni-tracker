@@ -74,7 +74,7 @@ async function configure(value:any){
   if(value.Zoom)await invoke('zoom',{value:value.Zoom});
   if(SHARING_DEBUG&&'ShareReplays' in value)debug?.write('ShareReplays: '+config.settings.ShareReplays);
   if(value.ShareReplays===false)sharing.pause();
-  notify();if('Images' in value)await images();
+  notify();
 }
 const ready=(async()=>{
   config=await invoke('config');
@@ -97,9 +97,8 @@ export const journal={
   async state(){await ready;return {...config,games,replayLoading:loadingCount>0,keys:Object.keys(artwork.paths),editions:artwork.editions,artStatus,downloadMB,locale:navigator.language};},
   art:(key:string)=>native.core.convertFileSrc(artwork.paths[key]),
   changed(fn:()=>void){events.addEventListener('changed',fn);return ()=>events.removeEventListener('changed',fn);},
-  async folder(){if(await invoke('choose_folder',{images:false})){config=await invoke('config');await refresh();notify();}},
+  async folder(){if(await invoke('choose_folder')){config=await invoke('config');await refresh();notify();}},
   files:()=>importFiles(null),
-  async images(){const path=await invoke('choose_folder',{images:true});if(path)await configure({Images:path});},
   settings:configure,refresh,link:(name:string)=>invoke('link',{name}),
   export:(uri:string,copy:boolean)=>invoke('export_image',{uri,copy})
 };

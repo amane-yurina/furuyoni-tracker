@@ -115,16 +115,14 @@ fn configure(s: State<Store>, value: Value) -> Result<()> {
     Ok(())
 }
 #[tauri::command]
-async fn choose_folder(s: State<'_, Store>, images: bool) -> Result<Option<PathBuf>> {
+async fn choose_folder(s: State<'_, Store>) -> Result<Option<PathBuf>> {
     let picked = rfd::AsyncFileDialog::new()
         .pick_folder()
         .await
         .map(|f| f.path().to_owned());
     if let Some(p) = &picked {
-        if !images {
-            atomic(&s.root.join("folder.txt"), p.to_string_lossy().as_bytes())?;
-            *s.folder.lock().unwrap() = p.clone();
-        }
+        atomic(&s.root.join("folder.txt"), p.to_string_lossy().as_bytes())?;
+        *s.folder.lock().unwrap() = p.clone();
     }
     Ok(picked)
 }
@@ -229,6 +227,7 @@ async fn export_image(uri: String, copy: bool) -> Result<()> {
 fn link(name: String) -> Result<()> {
     open::that(match name.as_str() {
         "website" => "https://furuscope.com",
+        "discord" => "https://discord.gg/sTQfu8MAjR",
         #[cfg(windows)]
         "download" if updater::portable() => "https://furuscope.com/downloads/latest/furuscope.exe",
         "commons" => "https://furuyoni.sekiseiro.com/re/add-contents/commons/",
