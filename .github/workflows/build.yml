@@ -12,10 +12,6 @@ jobs:
             arch: windows-x64
             binary: furuscope.exe
             package: furuscope.exe
-          - os: macos-latest
-            arch: macos-arm64
-            binary: bundle/macos/furuscope.app/Contents/MacOS/furuscope
-            package: bundle/dmg/*.dmg
     runs-on: ${{ matrix.os }}
     env:
       MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
