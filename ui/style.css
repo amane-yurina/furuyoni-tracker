@@ -18,3 +18,7 @@ main .columns{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);display:grid;
 .window-controls{height:100%;display:flex}
 .window-controls button{width:44px;font:16px system-ui}
 .window-close:hover{background:#c42b1c;color:white}
+
+.update-toast,.update-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;background:#eff8f8;color:#204447;border:1px solid #b6d4d5;border-radius:6px}
+.update-toast{position:fixed;bottom:16px;right:16px;max-width:calc(100vw - 32px);z-index:50;box-shadow:0 3px 16px #15393933}
+.update-row{margin:10px 0}

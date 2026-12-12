@@ -7,6 +7,7 @@ import titles from '../data/card-names.json';
 import printed from '../data/card-types.json';
 import type {Game} from '../core/replay.ts';
 import {journal as api} from './journal.ts';
+import {useUpdates} from './updates.tsx';
 const credit='ふるよに再演コモンズ/BakaFire,TOKIAME';
 const metrics=['lifeStat','auraStat','usesStat','coversStat'];
 const metricColumns=[3,2,4,5];
@@ -41,6 +42,7 @@ function SharingLog(){
 }
 function App(){
   const [state,update]=useState<any>(null),[filters,filter]=useState<number[]>([]),[key,select]=useState(''),[hash,open]=useState('');
+  const updates=useUpdates(onWindows&&!!state);
   const [metric,tab]=useState(0),[options,settings]=useState(false),[error,fail]=useState(''),[preview,hover]=useState<any>(null);
   const [share,exportGame]=useState<{game:Game,side?:number}|null>(null),sheet=useRef<HTMLDivElement>(null);
   const run=(job:Promise<any>)=>job.catch(e=>fail(String(e.message??e)));
@@ -98,6 +100,7 @@ function App(){
   const save=(v:object)=>run(api.settings(v));
   return <div className="app-window">
     <TitleBar options={()=>settings(true)} website={openWebsite} label={t}/>
+    {!options&&!share&&updates(code,false)}
     <nav><button onClick={()=>run(api.files())}>↧ {t('import')}</button><button onClick={()=>run(api.folder())}>▱ {t('folder')}</button><button onClick={()=>run(api.refresh())}>↻ {t('refresh')}</button><small className="nav-status">{state.replayLoading&&<span className="replay-spinner" role="status" aria-label={t('loadingReplays')}/>}{t(state.artStatus,state.downloadMB)}</small></nav>
     {error&&<button className="error" onClick={()=>fail('')}>{error} ×</button>}
     <div className="columns"><article><div className="filters"><button className={!filters.length?'picked':''} onClick={()=>filter([])}>ALL</button>
@@ -121,6 +124,7 @@ function App(){
     {options&&<div className="modal"><div className="dialog"><h3>{t('options')}</h3><label>{t('language')}<select value={pref.Language} onChange={e=>save({Language:e.target.value})}>{['system','ko','ja','en'].map((v,i)=><option key={v} value={v}>{[t('systemLanguage'),'한국어','日本語','English'][i]}</option>)}</select></label>
       <label>{t('zoom')}<select value={pref.Zoom} onChange={e=>save({Zoom:+e.target.value})}>{[75,90,100,110,125,150,175,200].map(n=><option key={n} value={n}>{n}%</option>)}</select></label>
       <p>{t('images')} <button onClick={()=>run(api.images())}>{t('choose')}</button><button onClick={()=>save({Images:''})}>{t('useAutoImages')}</button></p>
+      {updates(code,true)}
       <button onClick={()=>run(api.link('privacy'))}>{t('replaySharingPrivacy')}</button><label><input type="checkbox" checked={pref.ShareReplays===true} onChange={e=>save({ShareReplays:e.target.checked})}/>{t('replaySharingEnable')}</label><button onClick={()=>run(api.link('commons'))}>{credit}</button>{SHARING_DEBUG&&<SharingLog/>}<p><button onClick={()=>settings(false)}>{t('close')}</button></p></div></div>}
     {share&&<><div className="modal"><div className="dialog actions"><button onClick={()=>run(sendImage(true))}>{t('copyImage')}</button><button onClick={()=>run(sendImage(false))}>{t('saveJpeg')}</button><button onClick={()=>exportGame(null)}>{t('close')}</button></div></div>
     <div className="export"><div ref={sheet} className="sheet" style={{width:share.side===undefined?832:420}}><div className={share.side===undefined?'two':''}>{(share.side===undefined?[0,1]:[share.side]).map(s=>deck(share.game,s,true,share.side===undefined))}</div>

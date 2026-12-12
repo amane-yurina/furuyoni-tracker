@@ -17,6 +17,11 @@ jobs:
             binary: bundle/macos/furuscope.app/Contents/MacOS/furuscope
             package: bundle/dmg/*.dmg
     runs-on: ${{ matrix.os }}
+    env:
+      MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+      MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+      MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+      FURUSCOPE_UPDATE_PUBLIC_KEY: ${{ matrix.arch == 'windows-x64' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && vars.FURUSCOPE_UPDATE_PUBLIC_KEY || '' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -31,6 +36,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run package
+        if: env.FURUSCOPE_UPDATE_PUBLIC_KEY == ''
+      - run: cargo tauri build
+        if: env.FURUSCOPE_UPDATE_PUBLIC_KEY != ''
       - name: Verify macOS app icon
         if: runner.os == 'macOS'
         shell: bash
@@ -42,6 +50,17 @@ jobs:
           cmp assets/furuscope.icns "$contents/Resources/${icon%.icns}.icns"
       - name: Start release app with an isolated replay library
         run: node test/native-smoke.ts "src-tauri/target/release/${{ matrix.binary }}"
+      - name: Sign default branch Windows artifact
+        if: env.FURUSCOPE_UPDATE_PUBLIC_KEY != ''
+        run: node scripts/update-release.mjs artifact
+        env:
+          FURUSCOPE_UPDATE_PRIVATE_KEY: ${{ secrets.FURUSCOPE_UPDATE_PRIVATE_KEY }}
+      - name: Verify Windows manifest matches executable
+        if: runner.os == 'Windows'
+        run: |
+          $manifest = Get-Content src-tauri/target/release/version.json -Raw | ConvertFrom-Json
+          $exe = Get-Item src-tauri/target/release/furuscope.exe
+          if (!$manifest.signature -or $manifest.size -ne $exe.Length -or $manifest.sha256 -ne (Get-FileHash $exe).Hash) { throw 'Invalid Windows manifest' }
       - name: Record package sizes
         shell: pwsh
         run: |
@@ -56,5 +75,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: furuscope-${{ matrix.arch }}
-          path: src-tauri/target/release/${{ matrix.package }}
+          path: |
+            src-tauri/target/release/${{ matrix.package }}
+            ${{ runner.os == 'Windows' && 'src-tauri/target/release/version.json' || '' }}
+            ${{ runner.os == 'Windows' && 'src-tauri/target/release/furuscope.msix' || '' }}
           if-no-files-found: error

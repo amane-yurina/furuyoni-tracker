@@ -79,6 +79,40 @@ The frontend build generates `out/` from the UI and analysis worker. Tauri embed
 
 Run `npm run package` on the target operating system. The standalone Windows executable is `src-tauri/target/release/furuscope.exe`. The macOS disk image is in `src-tauri/target/release/bundle/dmg/`. GitHub Actions packages Windows x64 and Apple Silicon builds. The macOS build is unsigned and has not been notarized.
 
+## Portable Windows releases
+
+Windows x64 checks for updates on launch and from Options. Downloads stay in memory until the user chooses to restart. Closing the app discards a pending download. Keep the executable in a writable folder. A temporary copy beside it verifies the signed release again, replaces the original after exit and waits up to 60 seconds for the journal UI to initialize. On launch failure it restores the previous executable. The profile stays in place. If automatic installation fails, download the [latest executable](https://furuscope.com/downloads/latest/furuscope.exe) manually.
+
+### One-time configuration
+
+1. On Windows, run `npm run package`. The first run creates a Git-ignored `update-key.pem` in the repository root and prints the public key. Later runs reuse the key. Back it up securely outside the checkout before distributing the first build. Keep the same key across machines and releases. If you already have a key, restore it before building. The output files are `src-tauri/target/release/furuscope.exe` and `src-tauri/target/release/version.json`. Upload both as described below. Never distribute the PEM file.
+2. Configure the base64 public key as the GitHub Actions variable `FURUSCOPE_UPDATE_PUBLIC_KEY` and the full PEM as the secret `FURUSCOPE_UPDATE_PRIVATE_KEY` in the protected `windows-release` environment for tagged releases. Protect release tags. To sign default-branch builds in `build.yml` with the same key, configure the matching repository variable and secret as well, only in a repository with trusted workflow authors. Without the variable, or for PRs and other refs, the Windows artifact contains a test-only pair signed with a disposable key. Never publish those builds. The `furuscope-windows-x64` artifact contains both files. Distribute the first stable key-enabled exe manually.
+3. Install the Windows SDK with MakeAppx for local builds. Configure the Store identity below. Disable stale caching for the website's `downloads/latest/*` paths.
+
+### Publishing
+
+Match the stable version in Cargo.toml, Cargo.lock, tauri.conf.json and the npm package files, then push a matching tag such as `v0.2.0`. The Windows release workflow tests, signs the update manifest and publishes the exe and version.json to GitHub Releases. Publish those same artifacts to the website manually in the following order.
+
+1. Upload the exe to `/downloads/releases/0.2.0/furuscope.exe` using the actual version. Never overwrite a published version. Verify the public file's SHA-256 against version.json.
+2. Update `/downloads/latest/furuscope.exe` with the same file or a redirect to it.
+3. Publish `/downloads/latest/version.json` last. The app derives the versioned URL from the signed version. If publishing stops midway, complete the missing steps from the original artifacts.
+
+To withdraw a release, restore the previous latest exe and signed manifest. Clients already upgraded require a higher version for a fix. Before broad rollout, test two signed builds in a writable folder, including deferral, restart, profile preservation and a failed launch.
+
+## Microsoft Store (Windows x64)
+
+In Partner Center, open the MSIX product and select **Product management → Product identity**. Copy these values exactly into local environment variables or GitHub Actions repository variables.
+
+| Variable | Partner Center field |
+| --- | --- |
+| MSIX_IDENTITY_NAME | Package/Identity/Name |
+| MSIX_PUBLISHER | Package/Identity/Publisher (include CN=) |
+| MSIX_PUBLISHER_DISPLAY_NAME | Package/Properties/PublisherDisplayName |
+
+Run `npm run package` on Windows. Both Windows workflows include `furuscope.msix` alongside the two portable files. The defaults are `furuscope`, publisher `CN=8A82F693-DF8B-4160-8A2D-B28769E75642` and display name `amane-yurina`. Each variable independently overrides its default. Verify all three against Partner Center before submission. To repackage an existing matching build after setting variables, run `.\scripts\package-msix.ps1`.
+
+Submit only `src-tauri/target/release/furuscope.msix` to Partner Center. The package is unsigned locally. Microsoft Store handles signing and distribution. The full-trust desktop capability supports the existing Win32 app and local replay access. Increment the app version for subsequent submissions. The fourth package version component stays zero. With Windows package identity the app disables the portable updater and Microsoft Store manages updates. Verify the Store settings label and replay access on a Store flight before publishing.
+
 ### Regression checks
 
 The Node test suite uses generated MessagePack fixtures. To also compare the parser against the captured WPF results for 66 development replays, run the following from the project root:

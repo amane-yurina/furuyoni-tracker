@@ -1,4 +1,6 @@
 dist/
+/update-key.pem
+/version.json
 node_modules/
 out/
 release/

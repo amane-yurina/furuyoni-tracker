@@ -1,6 +1,6 @@
 {
   "name": "furuscope",
-  "version": "0.1.0",
+  "version": "1.0.3",
   "description": "furuscope analyzes Furuyoni Digital replays to track match records, decks, and card statistics.",
   "author": "furuscope contributors",
   "homepage": "https://furuscope.com",
@@ -10,7 +10,7 @@
     "start": "cargo tauri dev",
     "test": "node --test test/core.test.ts",
     "package:debug": "cargo tauri build --debug --no-bundle --config src-tauri/debug.conf.json",
-    "package": "cargo tauri build"
+    "package": "node scripts/update-release.mjs package"
   },
   "dependencies": {},
   "devDependencies": {

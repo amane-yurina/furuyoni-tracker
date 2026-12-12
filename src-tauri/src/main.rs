@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod artwork;
+#[cfg(windows)]
+mod updater;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -227,6 +229,8 @@ async fn export_image(uri: String, copy: bool) -> Result<()> {
 fn link(name: String) -> Result<()> {
     open::that(match name.as_str() {
         "website" => "https://furuscope.com",
+        #[cfg(windows)]
+        "download" if updater::portable() => "https://furuscope.com/downloads/latest/furuscope.exe",
         "commons" => "https://furuyoni.sekiseiro.com/re/add-contents/commons/",
         "privacy" => "https://github.com/amane-yurina/furuyoni-tracker",
         _ => return Err("Unknown link".into()),
@@ -288,7 +292,51 @@ fn sharing_key(
         Err(e) => Err(err(e)),
     }
 }
+#[tauri::command]
+fn update_info() -> Value {
+    #[cfg(windows)]
+    {
+        if !updater::portable() {
+            return json!({"version":env!("CARGO_PKG_VERSION"),"store":true,"enabled":false});
+        }
+        updater::ready();
+        return json!({"version":env!("CARGO_PKG_VERSION"),
+          "enabled":cfg!(target_arch="x86_64") && option_env!("FURUSCOPE_UPDATE_PUBLIC_KEY").is_some()
+            && !std::env::args_os().any(|s|s=="--native-smoke"),
+          "failed":std::env::args_os().nth(1).is_some_and(|s|s=="--update-failed")});
+    }
+    #[cfg(not(windows))]
+    Value::Null
+}
+
+#[tauri::command]
+async fn check_update() -> Result<Option<String>> {
+    #[cfg(windows)]
+    return tauri::async_runtime::spawn_blocking(updater::check)
+        .await
+        .map_err(err)?;
+    #[cfg(not(windows))]
+    Ok(None)
+}
+
+#[tauri::command]
+async fn install_update(app: tauri::AppHandle) -> Result<()> {
+    #[cfg(windows)]
+    return tauri::async_runtime::spawn_blocking(move || updater::install(app))
+        .await
+        .map_err(err)?;
+    #[cfg(not(windows))]
+    {
+        let _ = app;
+        Err("Unsupported platform".into())
+    }
+}
+
 fn main() {
+    #[cfg(windows)]
+    if updater::portable() && updater::helper_mode() {
+        return;
+    }
     use tauri::Listener;
     let smoke = std::env::args().any(|arg| arg == "--native-smoke") && data_override().is_some();
     tauri::Builder::default()
@@ -339,6 +387,9 @@ fn main() {
         }))
         .manage(store().expect("Open journal profile"))
         .invoke_handler(tauri::generate_handler![
+            update_info,
+            check_update,
+            install_update,
             config,
             configure,
             choose_folder,
