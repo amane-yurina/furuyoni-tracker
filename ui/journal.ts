@@ -4,7 +4,23 @@ import {ReplaySharing} from './sharing.ts';
 import type {Game} from '../core/decode.ts';
 const native=window.__TAURI__;
 const invoke=native.core.invoke;
-const sharing=new ReplaySharing(newKey=>invoke('sharing_key',{newKey:newKey??null}),localStorage);
+declare const SHARING_DEBUG:boolean;
+function createLog(){
+  let account:string|undefined;
+  const lines:string[]=[],events=new EventTarget();
+  return {
+    write(message:string,id?:string){
+      if(id)account=id;
+      lines.push('['+new Date().toTimeString().slice(0,8)+'] '+message);
+      if(lines.length>1000)lines.shift();
+      events.dispatchEvent(new Event('log'));
+    },
+    snapshot:()=>({account,text:lines.join('\n')}),
+    listen(fn:()=>void){events.addEventListener('log',fn);return ()=>events.removeEventListener('log',fn);}
+  };
+}
+const debug=SHARING_DEBUG?createLog():undefined;
+const sharing=new ReplaySharing(newKey=>invoke('sharing_key',{newKey:newKey??null}),localStorage,fetch,debug?.write);
 let config:any, games:Game[]=[], artwork=indexArt([]),artStatus='load',downloadMB=0;
 const events=new EventTarget();
 const notify=()=>events.dispatchEvent(new Event('changed'));
@@ -56,11 +72,13 @@ async function images(){
 async function configure(value:any){
   await invoke('configure',{value});config=await invoke('config');
   if(value.Zoom)await invoke('zoom',{value:value.Zoom});
+  if(SHARING_DEBUG&&'ShareReplays' in value)debug?.write('ShareReplays: '+config.settings.ShareReplays);
   if(value.ShareReplays===false)sharing.pause();
   notify();if('Images' in value)await images();
 }
 const ready=(async()=>{
   config=await invoke('config');
+  if(SHARING_DEBUG)debug?.write('ShareReplays: '+config.settings.ShareReplays);
   await native.event.listen('art-progress',({payload})=>{downloadMB=payload;artStatus=payload<0?'extractImages':'fetchImages';notify();});
   await native.webview.getCurrentWebview().onDragDropEvent(async({payload})=>{
     if(payload.type==='drop')await importFiles(payload.paths);
@@ -75,6 +93,7 @@ window.addEventListener('keydown',e=>{
   void configure({Zoom:e.key==='0'?100:levels[Math.max(0,Math.min(7,levels.indexOf(config.settings.Zoom)+(e.key==='-'?-1:1)))]});
 });
 export const journal={
+  debug,
   async state(){await ready;return {...config,games,replayLoading:loadingCount>0,keys:Object.keys(artwork.paths),editions:artwork.editions,artStatus,downloadMB,locale:navigator.language};},
   art:(key:string)=>native.core.convertFileSrc(artwork.paths[key]),
   changed(fn:()=>void){events.addEventListener('changed',fn);return ()=>events.removeEventListener('changed',fn);},

@@ -9,6 +9,7 @@
     "build": "node build.mjs",
     "start": "cargo tauri dev",
     "test": "node --test test/core.test.ts",
+    "package:debug": "cargo tauri build --debug --no-bundle --config src-tauri/debug.conf.json",
     "package": "cargo tauri build"
   },
   "dependencies": {},

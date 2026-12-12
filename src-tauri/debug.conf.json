@@ -1,0 +1,6 @@
+{
+  "build": {
+    "beforeBuildCommand": "node build.mjs --sharing-debug",
+    "frontendDist": "../.build/debug-ui"
+  }
+}

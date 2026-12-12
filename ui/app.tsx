@@ -28,6 +28,17 @@ function TitleBar({options,website,label}:{options?:()=>void,website:()=>void,la
     </div>}
   </header>;
 }
+declare const SHARING_DEBUG:boolean;
+function SharingLog(){
+  const [value,set]=useState(()=>api.debug!.snapshot());
+  const area=useRef<HTMLTextAreaElement>(null);
+  useEffect(()=>{if(area.current)area.current.scrollTop=area.current.scrollHeight;},[value.text]);
+  useEffect(()=>api.debug!.listen(()=>set(api.debug!.snapshot())),[]);
+  return <>
+    <p>Account ID: {value.account??'unavailable'}</p>
+    <textarea ref={area} readOnly aria-label="Sharing log" rows={10} style={{width:'100%'}} value={value.text}/>
+  </>;
+}
 function App(){
   const [state,update]=useState<any>(null),[filters,filter]=useState<number[]>([]),[key,select]=useState(''),[hash,open]=useState('');
   const [metric,tab]=useState(0),[options,settings]=useState(false),[error,fail]=useState(''),[preview,hover]=useState<any>(null);
@@ -110,7 +121,7 @@ function App(){
     {options&&<div className="modal"><div className="dialog"><h3>{t('options')}</h3><label>{t('language')}<select value={pref.Language} onChange={e=>save({Language:e.target.value})}>{['system','ko','ja','en'].map((v,i)=><option key={v} value={v}>{[t('systemLanguage'),'한국어','日本語','English'][i]}</option>)}</select></label>
       <label>{t('zoom')}<select value={pref.Zoom} onChange={e=>save({Zoom:+e.target.value})}>{[75,90,100,110,125,150,175,200].map(n=><option key={n} value={n}>{n}%</option>)}</select></label>
       <p>{t('images')} <button onClick={()=>run(api.images())}>{t('choose')}</button><button onClick={()=>save({Images:''})}>{t('useAutoImages')}</button></p>
-      <button onClick={()=>run(api.link('privacy'))}>{t('replaySharingPrivacy')}</button><label><input type="checkbox" checked={pref.ShareReplays===true} onChange={e=>save({ShareReplays:e.target.checked})}/>{t('replaySharingEnable')}</label><button onClick={()=>run(api.link('commons'))}>{credit}</button><p><button onClick={()=>settings(false)}>{t('close')}</button></p></div></div>}
+      <button onClick={()=>run(api.link('privacy'))}>{t('replaySharingPrivacy')}</button><label><input type="checkbox" checked={pref.ShareReplays===true} onChange={e=>save({ShareReplays:e.target.checked})}/>{t('replaySharingEnable')}</label><button onClick={()=>run(api.link('commons'))}>{credit}</button>{SHARING_DEBUG&&<SharingLog/>}<p><button onClick={()=>settings(false)}>{t('close')}</button></p></div></div>}
     {share&&<><div className="modal"><div className="dialog actions"><button onClick={()=>run(sendImage(true))}>{t('copyImage')}</button><button onClick={()=>run(sendImage(false))}>{t('saveJpeg')}</button><button onClick={()=>exportGame(null)}>{t('close')}</button></div></div>
     <div className="export"><div ref={sheet} className="sheet" style={{width:share.side===undefined?832:420}}><div className={share.side===undefined?'two':''}>{(share.side===undefined?[0,1]:[share.side]).map(s=>deck(share.game,s,true,share.side===undefined))}</div>
     <footer>{share.side===undefined&&['Win','Loss'].includes(share.game.Result)&&<b>{t(share.game.Result==='Win'?'exportVictory':'exportDefeat')}</b>}<small>{credit}</small></footer></div></div></>}
